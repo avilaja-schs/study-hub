@@ -10,7 +10,7 @@
   ],
   "vars": {
     "ADMIN_EMAILS": "avilaja@esuhsd.org",
-    "GOOGLE_CLIENT_ID": ""
+    "GOOGLE_CLIENT_ID": "1061907745486-megugsclapths1tbctfurm75e2f9b2vq.apps.googleusercontent.com"
   },
   "observability": { "enabled": true }
 }
