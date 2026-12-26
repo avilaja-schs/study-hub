@@ -9,7 +9,7 @@
     { "binding": "DB", "database_name": "study-hub", "database_id": "08dc6aa0-0b49-4cdf-a6dc-f85d5a2d3bf0" }
   ],
   "vars": {
-    "ADMIN_EMAILS": "",
+    "ADMIN_EMAILS": "avilaja@esuhsd.org",
     "GOOGLE_CLIENT_ID": ""
   },
   "observability": { "enabled": true }
