@@ -1,7 +1,7 @@
 # Study Hub (public version)
 
 Free flashcards, Learn, Match, tests, TEST PREP, live class games, Review today and printing, for any teacher.
-Runs on **Cloudflare Pages** (free) with a **D1** database (free). Teachers and students sign in with Google.
+Runs on **Cloudflare Workers** (free; also works as Cloudflare Pages) with a **D1** database (free). Teachers and students sign in with Google.
 
 ## How it fits together
 - `public/index.html` – the whole page (built by `build.py` from the Google Apps Script version's `Index.html` + `src/`). Don't edit it by hand.
