@@ -114,7 +114,7 @@ async function limit(ctx, what, n) {
  * PAGE START
  * ================================================================ */
 export async function boot(ctx) {
-  const out = { version: VERSION, email: '', isTeacher: false, googleClientId: ctx.env.GOOGLE_CLIENT_ID || '', devLogin: ctx.env.DEV_LOGIN === '1' };
+  const out = { version: VERSION, email: '', isTeacher: false, googleClientId: ctx.env.GOOGLE_CLIENT_ID || '', devLogin: ctx.env.DEV_LOGIN === '1', library: libraryOn(ctx) };
   if (!ctx.user) return out;
   if (ctx.user.kind === 'teacher') {
     out.email = ctx.user.email; out.isTeacher = true; out.teacherName = ctx.user.name;
@@ -130,6 +130,8 @@ export async function boot(ctx) {
   }
   return out;
 }
+// Public library on/off (wrangler.jsonc vars LIBRARY_ON = "1" to turn it on)
+const libraryOn = (ctx) => ctx.env.LIBRARY_ON === '1';
 const isAdmin = (ctx) => ctx.user && ctx.user.kind === 'teacher' && String(ctx.env.ADMIN_EMAILS || '').toLowerCase().split(/[,\s]+/).includes(ctx.user.email);
 
 const summary = (p) => !p ? { mastered: 0, matchBest: '', testBest: '', prepPassed: false }
@@ -241,7 +243,7 @@ export async function getSet(ctx, setId) {
   let access = null;
   if (!isOwner) {
     if (ctx.user && ctx.user.kind === 'student' && !set.archived) access = await canStudentSee(ctx, ctx.user.sid, setId);
-    if (!access && !(set.public && !set.blocked && !set.archived)) fail('This study set is not available.');
+    if (!access && !(libraryOn(ctx) && set.public && !set.blocked && !set.archived)) fail('This study set is not available.');
   }
   const cards = (await cardsOf(db, setId)).map(cardOut);
   const images = await imagesFor(db, cards.map((c) => c.imageId));
@@ -783,6 +785,7 @@ export async function importSets(ctx, list, lite) {
  * PUBLIC LIBRARY + REPORTS
  * ================================================================ */
 export async function searchPublic(ctx, q, offset) {
+  if (!libraryOn(ctx)) return [];
   q = clip(q, 80).toLowerCase(); offset = Math.max(0, Math.min(2000, Number(offset) || 0));
   const words = q.split(/\s+/).filter(Boolean).slice(0, 5);
   const where = ['s.public = 1', 's.blocked = 0', 's.archived = 0'].concat(words.map(() => '(LOWER(s.title) LIKE ? OR LOWER(s.description) LIKE ? OR LOWER(s.tags) LIKE ?)'));

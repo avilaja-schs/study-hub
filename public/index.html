@@ -2395,7 +2395,7 @@ function sidebarHTML() {
     '<div class="side-h">📁 Folders</div>' + fItem('', 'All sets', sets.length) +
     (td.folders || []).map(function (f) { return fItem(f, esc(f), count(f)); }).join('') + (noF ? fItem('~none', 'No folder', noF) : '') +
     '<button class="side-add" data-act="edNewFolder">+ New folder</button>' +
-    '<div class="side-h">🧰 Tools</div><button class="side-add strong" data-act="newSet">+ New study set</button><button class="side-add strong" data-act="bulkOpen">📥 Bulk import</button><button class="side-add" data-act="libOpen">🌍 Public library</button>' + (S.boot.isAdmin ? '<button class="side-add" data-act="adminOpen">🛡 Reports</button>' : '') + '' +
+    '<div class="side-h">🧰 Tools</div><button class="side-add strong" data-act="newSet">+ New study set</button><button class="side-add strong" data-act="bulkOpen">📥 Bulk import</button>' + (S.boot.library ? '<button class="side-add" data-act="libOpen">🌍 Public library</button>' : '') + (S.boot.isAdmin ? '<button class="side-add" data-act="adminOpen">🛡 Reports</button>' : '') + '' +
     '</nav>';
 }
 
@@ -3176,7 +3176,7 @@ VIEWS.welcome = function () {
     '<section class="panel"><h2>🍎 ' + t('imTeacher') + '</h2><p>' + t('teacherSignIn') + '</p><div id="gsiBtn"></div>' +
     (b.devLogin ? '<form data-form="devLogin" style="margin-top:12px"><label class="field"><span>Test sign-in (only on a test computer)</span><input name="email" type="email" required placeholder="teacher@example.org"></label><button class="btn ghost" type="submit">Sign in for testing</button></form>' : '') +
     (!b.googleClientId && !b.devLogin ? '<p class="muted">Google sign-in is not set up yet (GOOGLE_CLIENT_ID).</p>' : '') + '</section>' +
-    '<section class="panel"><h2>🌍 ' + t('library') + '</h2><p>' + t('browse') + '</p><button class="btn ghost" data-act="libOpen">🔎 ' + t('browse') + '</button></section></div>' +
+    (b.library ? '<section class="panel"><h2>🌍 ' + t('library') + '</h2><p>' + t('browse') + '</p><button class="btn ghost" data-act="libOpen">🔎 ' + t('browse') + '</button></section>' : '') + '</div>' +
     '<p class="muted small" style="text-align:center"><a href="/privacy.html">' + t('privacyLink') + '</a></p></main>';
   setTimeout(gsiRender, 0);
   return h;
@@ -3307,13 +3307,14 @@ function pubTopButtons() {
 }
 // A link like https://.../#set=abc opens that public set
 function pubStartHash() {
-  var m = /^#set=([\w-]+)/.exec(location.hash || '');
+  var m = S.boot && S.boot.library && /^#set=([\w-]+)/.exec(location.hash || '');
   if (m) { openPublicSet(m[1]); return true; }
   return false;
 }
 
 // Editor: "Public" switch (anyone can find and study a public set in the library)
 function pubEditorToggle(e) {
+  if (!S.boot.library) return '';   // public library is turned off for now
   return '<div class="field"><span class="lbl-b">🌍 Public library</span><div class="chip-row">' +
     '<button type="button" class="tog" data-act="edPublic" aria-pressed="' + !!e.public + '">' + (e.public ? '✓ 🌍 Public: anyone can find and study it' : '🔒 Private: only your classes') + '</button>' +
     '<span class="muted small">Public sets show your first name and last initial. Students\' names and progress are never public.</span></div></div>';

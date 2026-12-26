@@ -62,7 +62,7 @@ rep("tags: e.tags || [], classIds: e.classIds,", "tags: e.tags || [], public: !!
 rep("splitList(s.tags).map(function (x) { return ' <span class=\"chip tagc\">🏷 ' + esc(x) + '</span>'; }).join('')",
     "splitList(s.tags).map(function (x) { return ' <span class=\"chip tagc\">🏷 ' + esc(x) + '</span>'; }).join('') + (s.public ? ' <span class=\"chip pubc\">🌍 Public' + (s.blocked ? ' (hidden by admin)' : '') + '</span>' : '')")
 rep('data-act="bulkOpen">📥 Bulk import</button>',
-    'data-act="bulkOpen">📥 Bulk import</button><button class="side-add" data-act="libOpen">🌍 Public library</button>\' + (S.boot.isAdmin ? \'<button class="side-add" data-act="adminOpen">🛡 Reports</button>\' : \'\') + \'')
+    'data-act="bulkOpen">📥 Bulk import</button>\' + (S.boot.library ? \'<button class="side-add" data-act="libOpen">🌍 Public library</button>\' : \'\') + (S.boot.isAdmin ? \'<button class="side-add" data-act="adminOpen">🛡 Reports</button>\' : \'\') + \'')
 
 # --- students sign in with Google; class setting for one school's emails ---
 rep("if (!r.ok) { err.textContent = t(r.error === 'NO_NAME' ? 'noName' : 'badCode'); return; }", "if (!r.ok) { err.textContent = pubJoinError(r); return; }")

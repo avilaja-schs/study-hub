@@ -1,5 +1,6 @@
 // Editor: "Public" switch (anyone can find and study a public set in the library)
 function pubEditorToggle(e) {
+  if (!S.boot.library) return '';   // public library is turned off for now
   return '<div class="field"><span class="lbl-b">🌍 Public library</span><div class="chip-row">' +
     '<button type="button" class="tog" data-act="edPublic" aria-pressed="' + !!e.public + '">' + (e.public ? '✓ 🌍 Public: anyone can find and study it' : '🔒 Private: only your classes') + '</button>' +
     '<span class="muted small">Public sets show your first name and last initial. Students\' names and progress are never public.</span></div></div>';

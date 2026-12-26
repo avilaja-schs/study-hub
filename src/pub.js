@@ -60,7 +60,7 @@ VIEWS.welcome = function () {
     '<section class="panel"><h2>🍎 ' + t('imTeacher') + '</h2><p>' + t('teacherSignIn') + '</p><div id="gsiBtn"></div>' +
     (b.devLogin ? '<form data-form="devLogin" style="margin-top:12px"><label class="field"><span>Test sign-in (only on a test computer)</span><input name="email" type="email" required placeholder="teacher@example.org"></label><button class="btn ghost" type="submit">Sign in for testing</button></form>' : '') +
     (!b.googleClientId && !b.devLogin ? '<p class="muted">Google sign-in is not set up yet (GOOGLE_CLIENT_ID).</p>' : '') + '</section>' +
-    '<section class="panel"><h2>🌍 ' + t('library') + '</h2><p>' + t('browse') + '</p><button class="btn ghost" data-act="libOpen">🔎 ' + t('browse') + '</button></section></div>' +
+    (b.library ? '<section class="panel"><h2>🌍 ' + t('library') + '</h2><p>' + t('browse') + '</p><button class="btn ghost" data-act="libOpen">🔎 ' + t('browse') + '</button></section>' : '') + '</div>' +
     '<p class="muted small" style="text-align:center"><a href="/privacy.html">' + t('privacyLink') + '</a></p></main>';
   setTimeout(gsiRender, 0);
   return h;
@@ -191,7 +191,7 @@ function pubTopButtons() {
 }
 // A link like https://.../#set=abc opens that public set
 function pubStartHash() {
-  var m = /^#set=([\w-]+)/.exec(location.hash || '');
+  var m = S.boot && S.boot.library && /^#set=([\w-]+)/.exec(location.hash || '');
   if (m) { openPublicSet(m[1]); return true; }
   return false;
 }

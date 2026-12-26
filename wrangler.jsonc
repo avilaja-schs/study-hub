@@ -9,6 +9,8 @@
     { "binding": "DB", "database_name": "study-hub", "database_id": "08dc6aa0-0b49-4cdf-a6dc-f85d5a2d3bf0" }
   ],
   "vars": {
+    // "1" = show the public library (search + study public sets); "0" = only teacher/student sign-in
+    "LIBRARY_ON": "0",
     "ADMIN_EMAILS": "avilaja@esuhsd.org",
     "GOOGLE_CLIENT_ID": "1061907745486-megugsclapths1tbctfurm75e2f9b2vq.apps.googleusercontent.com"
   },
