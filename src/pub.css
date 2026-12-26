@@ -1,0 +1,10 @@
+/* ---------- public version ---------- */
+.hero { text-align: center; padding: 18px 0 6px; } .hero h1 { font-size: 2.2rem; margin: 0; } .hero .lead { font-size: 1.2rem; }
+.welcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+.welcome-grid .panel { margin: 0; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+.lib-card { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); min-height: 96px; cursor: pointer; }
+.lib-card:hover, .lib-card:focus-visible { border-color: var(--teal); }
+.login-code { font-size: 2.4rem; font-weight: 800; letter-spacing: .12em; text-align: center; background: var(--hl); color: var(--hl-ink); border-radius: 12px; padding: 10px; font-family: ui-monospace, monospace; }
+.chip.pubc { background: #e3f2fd; color: #0d47a1; }
+html[data-theme="dark"] .chip.pubc { background: #12324a; color: #b3dcff; }
