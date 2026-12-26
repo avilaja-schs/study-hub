@@ -90,6 +90,19 @@ rep("Their saved progress stays in the Sheet.", "Their saved progress is kept.")
 rep("toast('📸 Saved as a new tab in your Sheet: ' + name); })", "toast('📸 Saved: ' + name); openClass(S.classId); })")
 rep("if (window.__demoDB) window.__S = S;", "if (/^(localhost|127\\.)/.test(location.hostname)) window.__S = S;   // tests on a test computer only")
 
+# --- live game: real-time hub; while connected, the backup checks slow down to every 10 s ---
+rep("}, function () { var p = S.lv && S.lv.phase; return p === 'play' ? 2500",
+    "}, function () { var p = S.lv && S.lv.phase; if (liveFast()) return 10000; return p === 'play' ? 2500")
+rep("startPoll(function () { return call('liveTeacher', [S.classId]).then(showLiveT); }, function () { return 2000; });",
+    "startPoll(function () { return call('liveTeacher', [S.classId]).then(showLiveT); }, function () { return liveFast() ? 10000 : 2000; });")
+# --- backup button (sidebar) + monthly reminder (dashboard) ---
+rep('data-act="bulkOpen">📥 Bulk import</button>', 'data-act="bulkOpen">📥 Bulk import</button><button class="side-add" data-act="backup">⬇ Download backup</button>')
+rep("<h1 style=\"flex:1\">Teacher dashboard</h1></div>' + pauseBarHTML() +", "<h1 style=\"flex:1\">Teacher dashboard</h1></div>' + pauseBarHTML() + backupNudge() +")
+# bulk import (and backup files) keep quiz ticks and tags
+rep("img: c.img || '' }; }) };\n    });", "img: c.img || '', q: !!(c.q || c.quiz) }; }), tags: [].concat(s.tags || []).join(', ') };\n    });")
+rep("return { t: c.t, d: c.d, es: c.es || '', vi: c.vi || '', img: img, src: c.src || '' };", "return { t: c.t, d: c.d, es: c.es || '', vi: c.vi || '', img: img, src: c.src || '', q: c.q ? 1 : 0 };")
+rep("return { title: r.title, folders: r.folders.split(',')", "return { title: r.title, tags: r.tags || '', folders: r.folders.split(',')")
+
 # --- add-ons go just before start() ---
 pub = (HERE / 'src' / 'pub.js').read_text()
 helpers = (HERE / 'src' / 'pub-helpers.js').read_text()

@@ -9,7 +9,7 @@ const PUBLIC = new Set(['login', 'devLogin', 'logout', 'boot', 'previewClass', '
   'joinClass', 'setPeriod', 'saveClass', 'setClassHidden', 'setClassArchived', 'deleteClass', 'newClassCode', 'removeMember', 'setAssigned',
   'setAssignHidden', 'setAssignDates', 'setPause', 'endPause', 'setAutoReports', 'classReport', 'snapshotNow', 'getSnapshot', 'addFolder', 'addTag',
   'moveSetFolder', 'renameFolder', 'saveSet', 'duplicateSet', 'setSetArchived', 'deleteSet', 'saveImage', 'importSets', 'searchPublic', 'reportSet',
-  'adminData', 'adminSetBlocked', 'adminReportDone',
+  'adminData', 'adminSetBlocked', 'adminReportDone', 'exportPart', 'markBackup',
   'liveStart', 'liveTeacher', 'liveOpenPick', 'liveAddTeam', 'livePick', 'liveMakeTeams', 'liveGo', 'liveEnd', 'liveKick', 'livePoll', 'liveAnswer']);
 
 let ready = false;   // tables are created once per server start
@@ -19,7 +19,7 @@ async function setup(db) {
   ready = true;
 }
 
-async function whoIs(db, token) {
+export async function whoIs(db, token) {
   if (!token) return null;
   if (token[0] === 't') {
     const r = await db.prepare('SELECT t.* FROM sessions s JOIN teachers t ON t.id = s.tid WHERE s.token = ?').bind(token).first();

@@ -116,6 +116,40 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await api(tp, 'liveEnd', cls.classId, false);
   const rep2 = await api(tp, 'classReport', cls.classId);
   ok(rep2.snapshots.length >= 1, 'live results saved as a downloadable report');
+  // ---- live game in real time (hub pushes changes; backup checks only every 10 s) ----
+  await api(tp, 'liveStart', cls.classId, { setId: r1.setId, goal: 3, teamSize: 2 });
+  await sp.click('[data-act=home]').catch(() => {}); await sp.waitForSelector('[data-act=goLive]');
+  await sp.click('[data-act=goLive]'); await sp.waitForFunction(() => __S.lv && __S.lv.phase === 'lobby', null, { timeout: 15000 });
+  await sp.waitForTimeout(2500);   // first check-in done, real-time connection open
+  const t0 = Date.now();
+  await api(tp, 'liveMakeTeams', cls.classId);
+  await sp.waitForFunction(() => __S.lv && __S.lv.phase === 'teams', null, { timeout: 9000 }).catch(() => {});
+  const lag = Date.now() - t0;
+  ok(lag < 2500, 'student phone updates right away when the teacher makes teams (' + lag + ' ms)');
+  await api(tp, 'liveGo', cls.classId);
+  await sp.waitForSelector('.live-opt, [data-act=liveAnswer]', { timeout: 4000 }).then(() => ok(true, 'question appears on the phone right away'), () => ok(false, 'question appears on the phone right away'));
+  await api(tp, 'liveEnd', cls.classId, true);
+  await sp.click('[data-act=home]').catch(() => {});
+
+  // ---- backup ----
+  await tp.click('[data-act=tTab][data-v=classes]').catch(() => {});
+  ok(await tp.locator('text=You have not made a backup yet').count() >= 1, 'dashboard reminds: no backup yet');
+  const [dl] = await Promise.all([tp.waitForEvent('download', { timeout: 30000 }), tp.click('.side [data-act=backup]')]);
+  const file = '/tmp/claude-0/s/399281964540/scratchpad/backup.json';
+  await dl.saveAs(file);
+  const bk = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+  ok(bk.sets.length === 1 && bk.sets[0].cards.length === 5 && bk.students.length === 1 && bk.students[0].email === 'maria@student.example.org', 'backup file has the set, cards and students (' + dl.suggestedFilename() + ')');
+  await tp.waitForSelector('#toast:has-text("Backup saved")');
+  ok(await tp.locator('text=You have not made a backup yet').count() === 0, 'reminder goes away after a backup');
+  // restore into another teacher with Bulk import
+  const t2 = await newPage('teacher2');
+  await t2.fill('[data-form=devLogin]:not([data-role]) input', 'other@example.org'); await t2.click('[data-form=devLogin]:not([data-role]) button');
+  await t2.waitForSelector('.side'); await t2.click('.side [data-act=bulkOpen]');
+  await t2.setInputFiles('#bulkFile', file); await t2.waitForSelector('text=1 set');
+  await t2.click('[data-act=bulkGo]'); await t2.waitForSelector('#toast:has-text("Imported")');
+  const td2 = await api(t2, 'boot');
+  ok(td2.teacher.sets.length === 1 && td2.teacher.sets[0].count === 5 && td2.teacher.sets[0].tags === 'Marine Bio', 'backup file imports back with Bulk import (cards + tags)');
+
   // ---- delete class keeps sets ----
   td = await api(tp, 'deleteClass', cls.classId);
   ok(td.classes.length === 0 && td.sets.length === 1, 'delete class keeps the set');

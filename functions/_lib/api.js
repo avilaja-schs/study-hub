@@ -204,7 +204,7 @@ async function teacherData(ctx) {
   sets.forEach((s) => { if (!s.archived) folders = folders.concat(folderList(s.folder)); });
   return {
     now: localNow(t.tz), autoReports: true, pauses, folders: folderList(folders).sort((a, b) => a.localeCompare(b)),
-    hiddenClasses: t.settings.hiddenClasses || [], tags: t.settings.tags || [],
+    hiddenClasses: t.settings.hiddenClasses || [], tags: t.settings.tags || [], lastBackup: t.settings.lastBackup || '',
     classes: classes.map((c) => ({ classId: c.id, name: c.name, code: c.code, archived: !!c.archived, periods: c.periods || '', students: c.students, google: !!c.google, domain: c.domain || '' })),
     sets: sets.map((s) => ({ setId: s.id, title: s.title, description: s.description, termLang: s.term_lang || 'en', defLang: s.def_lang || 'en', folder: s.folder || '',
       updated: s.updated, archived: !!s.archived, count: s.n || 0, quiz: s.quiz || 0, tags: s.tags || '', public: !!s.public, blocked: !!s.blocked })),
@@ -764,12 +764,12 @@ export async function importSets(ctx, list, lite) {
         if (c.src) imgMap[String(c.src).slice(0, 500)] = img;
       }
       const term = clip(c.t, MAX_TEXT) || (img ? '(picture)' : ''), def = clip(c.d, MAX_TEXT) || (img ? '(picture)' : '');
-      return { id: newId(), term, definition: def, image_id: img, quiz: 0, es: clip(c.es, MAX_TEXT), vi: clip(c.vi, MAX_TEXT) };
+      return { id: newId(), term, definition: def, image_id: img, quiz: c.q ? 1 : 0, es: clip(c.es, MAX_TEXT), vi: clip(c.vi, MAX_TEXT) };
     }).filter((c) => c.term && c.definition);
     if (!cards.length) continue;
     const fl = folderList(s.folders || s.folder); folders = folders.concat(fl);
-    stmts.push(db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated) VALUES (?,?,?,?,?,?,?,?,0,?,0,?)')
-      .bind(setId, t.tid, title, clip(s.description, 500), 'en', 'en', fl.join(', '), '', cards.length, nowISO()));
+    stmts.push(db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated) VALUES (?,?,?,?,?,?,?,?,0,?,?,?)')
+      .bind(setId, t.tid, title, clip(s.description, 500), 'en', 'en', fl.join(', '), folderList(s.tags).join(', '), cards.length, cards.filter((c) => c.quiz).length, nowISO()));
     stmts.push(...cardStmts(db, setId, cards).slice(1));
     const cids = [].concat(s.classIds || []).map(String).filter((id) => classes.some((c) => c.id === id))
       .concat([].concat(s.classes || []).map((n) => byName2[String(n).toLowerCase()]).filter(Boolean));
@@ -779,6 +779,46 @@ export async function importSets(ctx, list, lite) {
   await batch(db, stmts);
   if (folders.length) await saveSettings(ctx, (st) => { st.folders = folderList((st.folders || []).concat(folders)); });
   return { added, imgMap, teacher: lite ? null : await teacherData(ctx) };
+}
+
+/* ================================================================
+ * BACKUP: the page downloads everything in parts and saves one file
+ * part = 'meta' | 'sets' | 'images' | 'progress'; offset = how many it already has
+ * ================================================================ */
+export async function exportPart(ctx, part, offset) {
+  const t = needTeacher(ctx), db = ctx.db; offset = Math.max(0, Number(offset) || 0);
+  if (part === 'meta') {
+    const classes = await all(db, 'SELECT id, name, code, periods, archived, domain, created FROM classes WHERE tid = ?', t.tid);
+    const students = await all(db, `SELECT m.class_id AS classId, m.name, m.period, m.joined, s.email FROM members m JOIN classes c ON c.id = m.class_id
+      JOIN students s ON s.id = m.sid WHERE c.tid = ?`, t.tid);
+    const assign = await all(db, 'SELECT a.class_id AS classId, a.set_id AS setId, a.opens, a.closes, a.report, a.hidden FROM assign a JOIN classes c ON c.id = a.class_id WHERE c.tid = ?', t.tid);
+    return { teacher: { email: t.email, name: t.name }, classes, students, assign, folders: t.settings.folders || [], tags: t.settings.tags || [] };
+  }
+  if (part === 'sets') {
+    const sets = await all(db, 'SELECT * FROM sets WHERE tid = ? ORDER BY id LIMIT 40 OFFSET ?', t.tid, offset);
+    const items = [];
+    for (const s of sets) {
+      const cards = (await cardsOf(db, s.id)).map((c) => ({ t: c.term, d: c.definition, es: c.es || '', vi: c.vi || '', img: c.image_id || '', q: c.quiz ? 1 : 0 }));
+      const cls = (await all(db, 'SELECT c.name FROM assign a JOIN classes c ON c.id = a.class_id WHERE a.set_id = ?', s.id)).map((c) => c.name);
+      items.push({ setId: s.id, title: s.title, description: s.description, folders: folderList(s.folder), tags: folderList(s.tags), classes: cls, public: !!s.public, archived: !!s.archived, cards });
+    }
+    return { items, more: sets.length === 40 };
+  }
+  if (part === 'images') {
+    const rows = await all(db, 'SELECT id, data FROM images WHERE tid = ? ORDER BY id LIMIT 60 OFFSET ?', t.tid, offset);
+    return { items: rows, more: rows.length === 60 };
+  }
+  if (part === 'progress') {
+    const rows = await all(db, `SELECT s.email, p.set_id AS setId, p.mastered, p.total, p.test_best AS testBest, p.match_best AS matchBest, p.prep_passed AS prepPassed, p.updated
+      FROM progress p JOIN sets x ON x.id = p.set_id JOIN students s ON s.id = p.sid WHERE x.tid = ? ORDER BY p.set_id, s.email LIMIT 1000 OFFSET ?`, t.tid, offset);
+    return { items: rows, more: rows.length === 1000 };
+  }
+  fail('Unknown part.');
+}
+export async function markBackup(ctx) {
+  needTeacher(ctx);
+  await saveSettings(ctx, (s) => { s.lastBackup = nowISO(); });
+  return teacherData(ctx);
 }
 
 /* ================================================================

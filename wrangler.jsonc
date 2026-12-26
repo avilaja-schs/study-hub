@@ -3,7 +3,7 @@
   "name": "study-hub",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/live/*"] },
   "d1_databases": [
     // database_id: Cloudflare -> Storage & databases -> D1 -> study-hub -> Database ID
     { "binding": "DB", "database_name": "study-hub", "database_id": "08dc6aa0-0b49-4cdf-a6dc-f85d5a2d3bf0" }
@@ -14,5 +14,8 @@
     "ADMIN_EMAILS": "avilaja@esuhsd.org",
     "GOOGLE_CLIENT_ID": "1061907745486-megugsclapths1tbctfurm75e2f9b2vq.apps.googleusercontent.com"
   },
+  // live game hub (one per class, real-time updates); "new_sqlite_classes" is the free-plan kind
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveHub"] }],
   "observability": { "enabled": true }
 }
