@@ -6,7 +6,7 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [
     // database_id: Cloudflare -> Storage & databases -> D1 -> study-hub -> Database ID
-    { "binding": "DB", "database_name": "study-hub", "database_id": "00000000-0000-0000-0000-000000000000" }
+    { "binding": "DB", "database_name": "study-hub", "database_id": "08dc6aa0-0b49-4cdf-a6dc-f85d5a2d3bf0" }
   ],
   "vars": {
     "ADMIN_EMAILS": "",
