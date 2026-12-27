@@ -141,6 +141,8 @@ sup, sub { font-size: .72em; line-height: 0; }
 .search-row input { max-width: 520px; }
 .tog.tagt[aria-pressed="true"] { background: #6a1b9a; border-color: #6a1b9a; color: #fff; }
 .chip.tagc { background: var(--soft2); color: var(--ink); }
+.sort-ctl { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+.sort-ctl select { width: auto; min-height: 44px; }
 .theme-btn { background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 10px; min-height: 40px; min-width: 44px; padding: 4px 10px; font-size: 1.1rem; }
 .assign-box .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; margin-top: 8px; }
 .assign-box .dates label { font-weight: 500; font-size: .9rem; }
@@ -644,6 +646,7 @@ function store(k, v) { try { if (v === undefined) return localStorage.getItem(k)
 var LI = { en: 0, es: 1, vi: 2 };
 var S = {
   lang: /^(en|es|vi)$/.test(store('sh-lang') || '') ? store('sh-lang') : 'en', pool: 'quiz',
+  setSort: store('sh-sort') || 'az',
   theme: store('sh-theme') === 'dark' || (store('sh-theme') === null && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light',
   size: Math.max(0, Math.min(4, Number(store('sh-size')) >= 0 && store('sh-size') !== null ? Number(store('sh-size')) : 1)),
   boot: null, view: 'loading', tTab: 'classes'
@@ -699,6 +702,21 @@ function groupByFolder(list, every) {
     (every ? fs : fs.slice(0, 1)).forEach(function (f) { (g[f] = g[f] || []).push(x); });
   });
   return Object.keys(g).sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b); }).map(function (k) { return { folder: k, items: g[k] }; });
+}
+// Sort study sets: A to Z, newest/oldest created, recently changed (choice remembered on this device)
+var SET_SORTS = [['az', 'A → Z'], ['new', 'Newest created'], ['old', 'Oldest created'], ['mod', 'Recently changed']];
+function sortSets(list) {
+  var k = S.setSort || 'az', made = function (x) { return x.created || x.updated || ''; };
+  return list.slice().sort(function (a, b) {
+    if (k === 'new') return made(b) < made(a) ? -1 : made(b) > made(a) ? 1 : 0;
+    if (k === 'old') return made(a) < made(b) ? -1 : made(a) > made(b) ? 1 : 0;
+    if (k === 'mod') return (b.updated || '') < (a.updated || '') ? -1 : (b.updated || '') > (a.updated || '') ? 1 : 0;
+    return String(a.title).localeCompare(String(b.title), undefined, { numeric: true, sensitivity: 'base' });
+  });
+}
+function sortControl() {
+  return '<label class="sort-ctl"><span>↕ Sort</span><select id="setSort">' + SET_SORTS.map(function (o) {
+    return '<option value="' + o[0] + '"' + ((S.setSort || 'az') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
 }
 function reducedMotion() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
@@ -1753,11 +1771,11 @@ function viewTeacher() {
       '<p class="muted" style="margin:4px 0 10px">When a set has a report day, Study Hub saves a copy of the class\'s progress late that day (after 11 PM); download it from the class page. ' +
       'It is saved the next time you open Study Hub after that.</p></div>';
   } else {
-    var sl = td.sets.filter(function (s) { return !s.archived; }), so = td.sets.filter(function (s) { return s.archived; });
+    var sl = sortSets(td.sets.filter(function (s) { return !s.archived; })), so = sortSets(td.sets.filter(function (s) { return s.archived; }));
     h += '<div class="row" style="margin:12px 0"><button class="btn" data-act="newSet">+ New study set</button><span class="muted">Type cards, paste from Quizlet, add pictures. Put sets in folders with the folder buttons in the editor.</span></div>';
     if (!sl.length) h += '<p class="muted">No study sets yet. Make one, or use 📥 Bulk import.</p>';
     var ff = S.folderFilter || '', q = (S.setSearch || '').trim().toLowerCase(), tf = S.tagFilter || '';
-    h += '<div class="search-row"><label class="sr" for="setSearch">Search sets</label><input id="setSearch" type="search" placeholder="🔎 Search sets by title or tag" value="' + esc(S.setSearch || '') + '" autocomplete="off">' +
+    h += '<div class="search-row"><label class="sr" for="setSearch">Search sets</label><div class="row" style="gap:10px;align-items:center"><input id="setSearch" type="search" placeholder="🔎 Search sets by title or tag" value="' + esc(S.setSearch || '') + '" autocomplete="off" style="flex:1">' + sortControl() + '</div>' +
       '<div class="chip-row">' + (td.tags || []).map(function (x) {
         var n = sl.filter(function (s) { return splitList(s.tags).indexOf(x) >= 0; }).length;
         return '<button type="button" class="tog tagt" data-act="tagFilter" data-v="' + esc(x) + '" aria-pressed="' + (tf === x) + '">🏷 ' + esc(x) + ' <span class="muted small">' + n + '</span></button>';
@@ -1822,8 +1840,9 @@ function viewClass() {
     '<input name="periods" value="' + esc(c.periods) + '" placeholder="e.g. 1, 2" maxlength="80"></label><button class="btn ghost small" type="submit" style="align-self:flex-end">Save periods</button></form>' + pubDomainForm(c) + '</div>';
   h += pauseBarHTML(c.classId);
   h += '<h2>Study sets for this class</h2><p class="muted">Tick a set to give it to this class. Dates are optional: leave Opens empty to open now, Closes empty to keep it open. After it closes, students no longer see it.</p>';
-  var sets = tData().sets.filter(function (s) { return !s.archived; });
+  var sets = sortSets(tData().sets.filter(function (s) { return !s.archived; }));
   if (!sets.length) h += '<p class="muted">Make a study set first (Study sets tab).</p>';
+  else h += '<div class="row" style="justify-content:flex-end">' + sortControl() + '</div>';
   var now = tData().now || '';
   groupByFolder(sets).forEach(function (g) {
     h += '<h3 class="folder-h">📁 ' + esc(g.folder || 'No folder') + '</h3>';
@@ -2981,6 +3000,8 @@ function onField(e) {
     var x = $('#' + el.id); if (x) x.focus();
   } else if (el.id === 'prN' && S.pr) {
     S.pr.n = Number(el.value) || 10; S.pr.test = null; printSave(); render();
+  } else if (el.id === 'setSort') {
+    S.setSort = el.value; store('sh-sort', el.value); render(); var ss = $('#setSort'); if (ss) ss.focus();
   } else if (el.id === 'setSearch') {
     clearTimeout(S.searchTm); var sv = el.value;
     S.searchTm = setTimeout(function () { S.setSearch = sv; render(); var x = $('#setSearch'); if (x) { x.focus(); x.selectionStart = x.selectionEnd = x.value.length; } }, 300);

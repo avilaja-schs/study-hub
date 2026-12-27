@@ -196,7 +196,7 @@ export async function previewClass(ctx, classId) {
 async function teacherData(ctx) {
   const t = ctx.user, db = ctx.db;
   const classes = await all(db, 'SELECT c.*, (SELECT COUNT(*) FROM members m WHERE m.class_id = c.id) AS students FROM classes c WHERE c.tid = ? ORDER BY c.created', t.tid);
-  const sets = await all(db, 'SELECT id, title, description, term_lang, def_lang, folder, tags, public, archived, blocked, n, quiz, updated FROM sets WHERE tid = ? ORDER BY updated', t.tid);
+  const sets = await all(db, 'SELECT id, title, description, term_lang, def_lang, folder, tags, public, archived, blocked, n, quiz, updated, created FROM sets WHERE tid = ? ORDER BY updated', t.tid);
   const assign = await all(db, 'SELECT a.* FROM assign a JOIN classes c ON c.id = a.class_id WHERE c.tid = ?', t.tid);
   const pauses = {};
   classes.forEach((c) => { if (pausedNow(c)) pauses[c.id] = c.paused; });
@@ -207,7 +207,7 @@ async function teacherData(ctx) {
     hiddenClasses: t.settings.hiddenClasses || [], tags: t.settings.tags || [], lastBackup: t.settings.lastBackup || '',
     classes: classes.map((c) => ({ classId: c.id, name: c.name, code: c.code, archived: !!c.archived, periods: c.periods || '', students: c.students, google: !!c.google, domain: c.domain || '' })),
     sets: sets.map((s) => ({ setId: s.id, title: s.title, description: s.description, termLang: s.term_lang || 'en', defLang: s.def_lang || 'en', folder: s.folder || '',
-      updated: s.updated, archived: !!s.archived, count: s.n || 0, quiz: s.quiz || 0, tags: s.tags || '', public: !!s.public, blocked: !!s.blocked })),
+      updated: s.updated, created: s.created || s.updated, archived: !!s.archived, count: s.n || 0, quiz: s.quiz || 0, tags: s.tags || '', public: !!s.public, blocked: !!s.blocked })),
     assign: assign.map((a) => ({ classId: a.class_id, setId: a.set_id, opens: a.opens, closes: a.closes, report: a.report, reported: a.reported, hidden: !!a.hidden }))
   };
 }
@@ -680,8 +680,8 @@ export async function saveSet(ctx, s) {
   const stmts = [row
     ? db.prepare('UPDATE sets SET title=?, description=?, term_lang=?, def_lang=?, folder=?, tags=?, public=?, n=?, quiz=?, updated=? WHERE id=?')
       .bind(title, clip(s.description, 500), lang(s.termLang), lang(s.defLang), folder, tags, pub, cards.length, quizN, nowISO(), setId)
-    : db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(setId, t.tid, title, clip(s.description, 500), lang(s.termLang), lang(s.defLang), folder, tags, pub, cards.length, quizN, nowISO())]
+    : db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(setId, t.tid, title, clip(s.description, 500), lang(s.termLang), lang(s.defLang), folder, tags, pub, cards.length, quizN, nowISO(), nowISO())]
     .concat(cardStmts(db, setId, cards));
   // classes that get this set (class buttons in the editor); kept classes keep their dates
   if (Array.isArray(s.classIds)) {
@@ -705,8 +705,8 @@ async function cleanImages(ctx) {
 export async function duplicateSet(ctx, setId) {
   const set = await mySet(ctx, setId), db = ctx.db, newSet = newId();
   const cards = (await cardsOf(db, setId)).map((c) => ({ ...c, id: newId() }));
-  await batch(db, [db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated) VALUES (?,?,?,?,?,?,?,?,0,?,?,?)')
-    .bind(newSet, set.tid, (set.title + ' (copy)').slice(0, 120), set.description, set.term_lang, set.def_lang, set.folder, set.tags, set.n, set.quiz, nowISO())]
+  await batch(db, [db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated, created) VALUES (?,?,?,?,?,?,?,?,0,?,?,?,?)')
+    .bind(newSet, set.tid, (set.title + ' (copy)').slice(0, 120), set.description, set.term_lang, set.def_lang, set.folder, set.tags, set.n, set.quiz, nowISO(), nowISO())]
     .concat(cardStmts(db, newSet, cards).slice(1)));
   return { setId: newSet, teacher: await teacherData(ctx) };
 }
@@ -768,8 +768,8 @@ export async function importSets(ctx, list, lite) {
     }).filter((c) => c.term && c.definition);
     if (!cards.length) continue;
     const fl = folderList(s.folders || s.folder); folders = folders.concat(fl);
-    stmts.push(db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated) VALUES (?,?,?,?,?,?,?,?,0,?,?,?)')
-      .bind(setId, t.tid, title, clip(s.description, 500), 'en', 'en', fl.join(', '), folderList(s.tags).join(', '), cards.length, cards.filter((c) => c.quiz).length, nowISO()));
+    stmts.push(db.prepare('INSERT INTO sets (id, tid, title, description, term_lang, def_lang, folder, tags, public, n, quiz, updated, created) VALUES (?,?,?,?,?,?,?,?,0,?,?,?,?)')
+      .bind(setId, t.tid, title, clip(s.description, 500), 'en', 'en', fl.join(', '), folderList(s.tags).join(', '), cards.length, cards.filter((c) => c.quiz).length, nowISO(), nowISO()));
     stmts.push(...cardStmts(db, setId, cards).slice(1));
     const cids = [].concat(s.classIds || []).map(String).filter((id) => classes.some((c) => c.id === id))
       .concat([].concat(s.classes || []).map((n) => byName2[String(n).toLowerCase()]).filter(Boolean));

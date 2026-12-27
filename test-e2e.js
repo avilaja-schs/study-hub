@@ -39,6 +39,20 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(await tp.locator('[data-act=edPublic][aria-pressed=true]').count() === 1, 'editor has the Public switch (on)');
   await tp.click('text=💾 Save set'); await tp.waitForSelector('#toast:has-text("Saved")');
 
+  // ---- sort study sets ----
+  const mk = async (title) => { await api(tp, 'saveSet', { title, folders: ['Sorting'], cards: cards.slice(0, 2) }); await tp.waitForTimeout(1100); };
+  await mk('Banana set'); await mk('Apple set'); await mk('Cherry set');
+  await api(tp, 'saveSet', { ...(await api(tp, 'boot')).teacher.sets.filter((x) => x.title === 'Banana set').map((x) => ({ setId: x.setId, title: 'Banana set', folders: ['Sorting'], cards: cards.slice(0, 3) }))[0] });
+  await tp.reload(); await tp.waitForSelector('.side'); await tp.click('[data-act=tTab][data-v=sets]');
+  const order = async () => (await tp.locator('.set-row strong').allInnerTexts()).filter((x) => / set$/.test(x)).join(',');
+  ok(await order() === 'Apple set,Banana set,Cherry set', 'sort A → Z (' + await order() + ')');
+  await tp.selectOption('#setSort', 'new'); ok(await order() === 'Cherry set,Apple set,Banana set', 'sort newest created (' + await order() + ')');
+  await tp.selectOption('#setSort', 'old'); ok(await order() === 'Banana set,Apple set,Cherry set', 'sort oldest created (' + await order() + ')');
+  await tp.selectOption('#setSort', 'mod'); ok(await order() === 'Banana set,Cherry set,Apple set', 'sort recently changed (' + await order() + ')');
+  await tp.reload(); await tp.waitForSelector('.side'); await tp.click('[data-act=tTab][data-v=sets]');
+  ok(await tp.inputValue('#setSort') === 'mod', 'sort choice remembered');
+  await tp.selectOption('#setSort', 'az');
+
   // ---- student with Google ----
   const sp = await newPage('student');
   await sp.waitForSelector('.welcome-grid'); ok(await sp.locator('#gsiStu').count() === 1, 'student Google button spot is there');
@@ -138,21 +152,23 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const file = '/tmp/claude-0/s/399281964540/scratchpad/backup.json';
   await dl.saveAs(file);
   const bk = JSON.parse(require('fs').readFileSync(file, 'utf8'));
-  ok(bk.sets.length === 1 && bk.sets[0].cards.length === 5 && bk.students.length === 1 && bk.students[0].email === 'maria@student.example.org', 'backup file has the set, cards and students (' + dl.suggestedFilename() + ')');
+  const kb = bk.sets.find((x) => x.title === 'Kelp forest vocabulary');
+  ok(bk.sets.length === 4 && kb && kb.cards.length === 5 && bk.students.length === 1 && bk.students[0].email === 'maria@student.example.org', 'backup file has the set, cards and students (' + dl.suggestedFilename() + ')');
   await tp.waitForSelector('#toast:has-text("Backup saved")');
   ok(await tp.locator('text=You have not made a backup yet').count() === 0, 'reminder goes away after a backup');
   // restore into another teacher with Bulk import
   const t2 = await newPage('teacher2');
   await t2.fill('[data-form=devLogin]:not([data-role]) input', 'other@example.org'); await t2.click('[data-form=devLogin]:not([data-role]) button');
   await t2.waitForSelector('.side'); await t2.click('.side [data-act=bulkOpen]');
-  await t2.setInputFiles('#bulkFile', file); await t2.waitForSelector('text=1 set');
+  await t2.setInputFiles('#bulkFile', file); await t2.waitForSelector('text=4 sets');
   await t2.click('[data-act=bulkGo]'); await t2.waitForSelector('#toast:has-text("Imported")');
   const td2 = await api(t2, 'boot');
-  ok(td2.teacher.sets.length === 1 && td2.teacher.sets[0].count === 5 && td2.teacher.sets[0].tags === 'Marine Bio', 'backup file imports back with Bulk import (cards + tags)');
+  const k2 = td2.teacher.sets.find((x) => x.title === 'Kelp forest vocabulary');
+  ok(td2.teacher.sets.length === 4 && k2 && k2.count === 5 && k2.tags === 'Marine Bio', 'backup file imports back with Bulk import (cards + tags)');
 
   // ---- delete class keeps sets ----
   td = await api(tp, 'deleteClass', cls.classId);
-  ok(td.classes.length === 0 && td.sets.length === 1, 'delete class keeps the set');
+  ok(td.classes.length === 0 && td.sets.length === 4, 'delete class keeps the sets');
   ok(errors.length === 0, 'no page errors ' + errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
   await browser.close();

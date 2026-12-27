@@ -1,6 +1,10 @@
 // Database tables for the public Study Hub (Cloudflare D1 = SQLite).
 // Every teacher's data has a teacher id ("tid"), so teachers only ever see their own classes and sets.
 // Students have no account: a random secret "token" kept in their browser, plus a "login code" to use another device.
+// Changes to tables that already exist online (each is tried once per server start; "already done" errors are ignored)
+export const MIGRATIONS = [
+  `ALTER TABLE sets ADD COLUMN created TEXT`
+];
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS teachers (id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, tz TEXT, settings TEXT DEFAULT '{}', created TEXT, banned INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, tid TEXT, created TEXT)`,
@@ -9,7 +13,7 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS classes_tid ON classes(tid)`,
   `CREATE TABLE IF NOT EXISTS members (class_id TEXT, sid TEXT, name TEXT, period TEXT, joined TEXT, PRIMARY KEY (class_id, sid))`,
   `CREATE INDEX IF NOT EXISTS members_sid ON members(sid)`,
-  `CREATE TABLE IF NOT EXISTS sets (id TEXT PRIMARY KEY, tid TEXT, title TEXT, description TEXT, term_lang TEXT, def_lang TEXT, folder TEXT, tags TEXT, public INTEGER DEFAULT 0, archived INTEGER DEFAULT 0, blocked INTEGER DEFAULT 0, n INTEGER DEFAULT 0, quiz INTEGER DEFAULT 0, updated TEXT)`,
+  `CREATE TABLE IF NOT EXISTS sets (id TEXT PRIMARY KEY, tid TEXT, title TEXT, description TEXT, term_lang TEXT, def_lang TEXT, folder TEXT, tags TEXT, public INTEGER DEFAULT 0, archived INTEGER DEFAULT 0, blocked INTEGER DEFAULT 0, n INTEGER DEFAULT 0, quiz INTEGER DEFAULT 0, updated TEXT, created TEXT)`,
   `CREATE INDEX IF NOT EXISTS sets_tid ON sets(tid)`,
   `CREATE INDEX IF NOT EXISTS sets_public ON sets(public, blocked)`,
   `CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, set_id TEXT, ord INTEGER, term TEXT, definition TEXT, image_id TEXT, quiz INTEGER DEFAULT 0, es TEXT, vi TEXT)`,

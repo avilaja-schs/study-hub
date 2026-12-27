@@ -1,7 +1,7 @@
 // Every page request comes here: POST /api/<function name>  body: {"args": [...]}
 // Answer: {"ok": true, "v": <result>} or {"ok": false, "error": "<message to show>"}
 import * as api from './api.js';
-import { SCHEMA } from './schema.js';
+import { SCHEMA, MIGRATIONS } from './schema.js';
 import { UserError, parse, nowISO } from './util.js';
 
 // Functions the page may call (everything else in api.js is internal)
@@ -16,6 +16,9 @@ let ready = false;   // tables are created once per server start
 async function setup(db) {
   if (ready) return;
   await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+  for (const sql of MIGRATIONS) { try { await db.prepare(sql).run(); } catch (e) { /* already done */ } }
+  // sets from before "created" existed: use their last-changed date
+  await db.prepare('UPDATE sets SET created = updated WHERE created IS NULL').run();
   ready = true;
 }
 
