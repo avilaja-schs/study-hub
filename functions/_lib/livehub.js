@@ -40,7 +40,13 @@ export class LiveHub {
       await this.sendViews([server]);
       return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': 'sh' } });
     }
-    if (path === '/push') { await this.sendViews(this.state.getWebSockets()); return new Response('ok'); }
+    if (path === '/push') {
+      // Many changes at once (a whole class buzzing): finish the current send, then send the newest once more.
+      if (this.busy) { this.again = true; return new Response('ok'); }
+      this.busy = true;
+      try { do { this.again = false; await this.sendViews(this.state.getWebSockets()); } while (this.again); } finally { this.busy = false; }
+      return new Response('ok');
+    }
     return new Response('not found', { status: 404 });
   }
   async sendViews(sockets) {

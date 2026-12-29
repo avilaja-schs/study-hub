@@ -149,7 +149,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await tp.click('[data-act=tTab][data-v=classes]').catch(() => {});
   ok(await tp.locator('text=You have not made a backup yet').count() >= 1, 'dashboard reminds: no backup yet');
   const [dl] = await Promise.all([tp.waitForEvent('download', { timeout: 30000 }), tp.click('.side [data-act=backup]')]);
-  const file = '/tmp/claude-0/s/399281964540/scratchpad/backup.json';
+  const file = require('path').join(require('os').tmpdir(), 'sh-backup.json');
   await dl.saveAs(file);
   const bk = JSON.parse(require('fs').readFileSync(file, 'utf8'));
   const kb = bk.sets.find((x) => x.title === 'Kelp forest vocabulary');

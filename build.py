@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the public (Cloudflare) page from the Study Hub page.
 
-  python3 build.py [path/to/study-hub/Index.html]
+  python3 build.py [other Index.html]     (normally src/Index.html, the newest source)
 
 Takes Index.html (the Google Apps Script version), swaps the Google parts for
 public ones (sign-in screens, server calls, public library) and writes public/index.html.
@@ -11,7 +11,7 @@ a patch stops the build instead of silently making a broken page.
 import pathlib, sys
 
 HERE = pathlib.Path(__file__).parent
-SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / 'study-hub' / 'Index.html'
+SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'src' / 'Index.html'
 s = SRC.read_text()
 
 def rep(old, new, count=1):
@@ -92,7 +92,7 @@ rep("if (window.__demoDB) window.__S = S;", "if (/^(localhost|127\\.)/.test(loca
 
 # --- live game: real-time hub; while connected, the backup checks slow down to every 10 s ---
 rep("}, function () { var p = S.lv && S.lv.phase; return p === 'play' ? 2500",
-    "}, function () { var p = S.lv && S.lv.phase; if (liveFast()) return 10000; return p === 'play' ? 2500")
+    "}, function () { var p = S.lv && S.lv.phase; if (liveFast()) return 10000; if (p === 'buzz') return 1500; return p === 'play' ? 2500")
 rep("startPoll(function () { return call('liveTeacher', [S.classId]).then(showLiveT); }, function () { return 2000; });",
     "startPoll(function () { return call('liveTeacher', [S.classId]).then(showLiveT); }, function () { return liveFast() ? 10000 : 2000; });")
 # --- backup button (sidebar) + monthly reminder (dashboard) ---
@@ -103,9 +103,12 @@ rep("img: c.img || '' }; }) };\n    });", "img: c.img || '', q: !!(c.q || c.quiz
 rep("return { t: c.t, d: c.d, es: c.es || '', vi: c.vi || '', img: img, src: c.src || '' };", "return { t: c.t, d: c.d, es: c.es || '', vi: c.vi || '', img: img, src: c.src || '', q: c.q ? 1 : 0 };")
 rep("return { title: r.title, folders: r.folders.split(',')", "return { title: r.title, tags: r.tags || '', folders: r.folders.split(',')")
 
+# --- Quick Buzz button on the class page ---
+rep("(S.liveOn ? 'Live game is open: show it' : 'Start live game') + '</button>", "(S.liveOn ? 'Live game is open: show it' : 'Start live game') + '</button>' + (S.liveOn ? '' : '<button class=\"btn small\" data-act=\"buzzSetup\">🔔 Quick Buzz</button>') + '")
+
 # --- add-ons go just before start() ---
 pub = (HERE / 'src' / 'pub.js').read_text()
-helpers = (HERE / 'src' / 'pub-helpers.js').read_text()
+helpers = (HERE / 'src' / 'pub-helpers.js').read_text() + '\n' + (HERE / 'src' / 'quickbuzz.js').read_text()
 rep('\nstart();\n', '\n' + pub + '\n' + helpers + '\nstart();\n')
 
 out = HERE / 'public' / 'index.html'

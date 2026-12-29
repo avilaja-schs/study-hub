@@ -8,3 +8,27 @@
 .login-code { font-size: 2.4rem; font-weight: 800; letter-spacing: .12em; text-align: center; background: var(--hl); color: var(--hl-ink); border-radius: 12px; padding: 10px; font-family: ui-monospace, monospace; }
 .chip.pubc { background: #e3f2fd; color: #0d47a1; }
 html[data-theme="dark"] .chip.pubc { background: #12324a; color: #b3dcff; }
+/* ---------- Quick Buzz ---------- */
+.live-t.bz { max-width: 1280px; }
+.bz-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 1.15rem; margin: 12px 0 0; }
+.bz-q { font-size: 1.5rem; font-weight: 700; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+.live-t .bz-q { font-size: clamp(1.7rem, 3.4vw, 2.9rem); }
+.bz-img { display: block; max-width: 100%; max-height: 34vh; border-radius: 12px; margin: 0 auto 12px; }
+.bz-area { text-align: center; }
+.bz-btn { width: min(300px, 78vw); height: min(300px, 78vw); max-height: 46vh; border-radius: 50%; border: 10px solid var(--line); background: var(--track); color: var(--ink); font-size: 3rem; font-weight: 800; margin: 14px auto; display: grid; place-items: center; align-content: center; gap: 4px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.bz-btn small { font-size: 1.25rem; padding: 0 12px; }
+.bz-btn.on { background: #c62828; border-color: #7f1414; color: #fff; cursor: pointer; }
+.bz-btn.on:active { transform: scale(.96); }
+.bz-say { font-size: 1.35rem; font-weight: 700; margin: 16px 0 8px; } .bz-say.good { color: var(--good); }
+.bz-time { display: flex; gap: 12px; align-items: center; margin: 8px 0; font-size: 1.2rem; }
+.bz-track { flex: 1; height: 16px; border-radius: 8px; background: var(--track); overflow: hidden; } .bz-track i { display: block; height: 100%; width: 100%; background: #c62828; }
+.bz-opts { margin: 12px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 560px) { .bz-opts { grid-template-columns: minmax(0, 1fr); } } .bz-opts .opt { text-align: left; justify-content: flex-start; } .bz-opts .txt { overflow-wrap: anywhere; min-width: 0; }
+.live-t .bz-opts .opt { font-size: 1.4rem; }
+.bz-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .bz-grid { grid-template-columns: minmax(0, 1fr); } }
+.bz-main { text-align: center; }
+.bz-big { font-size: clamp(1.6rem, 3.6vw, 2.8rem); font-weight: 800; margin: 14px 0; } .bz-big small { font-size: .5em; font-weight: 600; }
+.bz-big.on { color: var(--good); } .bz-big.turn { background: var(--hl); color: var(--hl-ink); border-radius: 14px; padding: 8px 14px; }
+.bz-line { font-size: 1.15rem; margin: 6px 0; } .bz-ctl { justify-content: center; }
+.bz-scores { list-style: none; margin: 0 0 10px; padding: 0; } .bz-scores li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 1.15rem; overflow-wrap: anywhere; } .bz-scores li:nth-child(odd) { background: var(--teal-soft); } .bz-scores li.me { outline: 3px solid var(--teal); }
+#bzScreen[hidden], #bzTeams[hidden] { display: none; }

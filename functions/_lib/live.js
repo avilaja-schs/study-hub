@@ -3,9 +3,11 @@
 // so two phones answering at the same moment can't overwrite each other (the second one retries).
 // Phones say "I'm here" in the live_seen table (written at most every 8 seconds per phone).
 import { fail, newId, nowISO, localNow, parse, periodsOf, addMiss, shuffle, clip } from './util.js';
+import { buzzView, loadBuzz, saveBuzz, buzzGo, finishBuzz } from './buzz.js';   // Quick Buzz shares the lobby, teams and saving
+export { buzzStart, buzzGo, buzzNext, buzzOpen, buzzReveal, buzzMark, buzz, buzzAnswer, buzzTimeout, buzzImage } from './buzz.js';
 
 // Tell every phone and the projector about a change right away (Worker version only; Pages keeps polling)
-async function push(ctx, classId) {
+export async function push(ctx, classId) {
   if (!ctx.env.LIVE) return;
   try { await ctx.env.LIVE.get(ctx.env.LIVE.idFromName(String(classId))).fetch('https://hub/push', { method: 'POST' }); } catch (e) { console.log('push: ' + e); }
 }
@@ -13,7 +15,7 @@ async function push(ctx, classId) {
 const LIVE_SEEN_MS = 25000;   // a phone counts as "here" if it checked in during the last 25 s
 const TEAM_NAMES = [['Sea Otters', '🦦'], ['Orcas', '🐳'], ['Octopuses', '🐙'], ['Sea Stars', '⭐'], ['Crabs', '🦀'], ['Sharks', '🦈'],
   ['Seals', '🦭'], ['Dolphins', '🐬'], ['Pufferfish', '🐡'], ['Shrimp', '🦐'], ['Squid', '🦑'], ['Sea Turtles', '🐢']];
-const lnorm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+export const lnorm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 let seenReady = false;
 async function seenTable(db) {
@@ -28,7 +30,7 @@ async function loadHere(db, g) {
   rows.forEach((r) => { here[r.sid] = now - r.at < LIVE_SEEN_MS; });
   g._here = here; g._seenAt = Object.fromEntries(rows.map((r) => [r.sid, r.at]));
 }
-const liveHere = (g, ids) => { const o = {}; ids.forEach((e) => { o[e] = !!(g._here || {})[e]; }); return o; };
+export const liveHere = (g, ids) => { const o = {}; ids.forEach((e) => { o[e] = !!(g._here || {})[e]; }); return o; };
 
 export async function getGame(db, classId) {
   const r = await db.prepare('SELECT ver, state FROM live WHERE class_id = ?').bind(classId).first();
@@ -36,17 +38,18 @@ export async function getGame(db, classId) {
   const g = parse(r.state, null); if (!g) return null;
   g._ver = r.ver;
   await loadHere(db, g);
+  if (g.kind === 'buzz') await loadBuzz(db, g);
   return g;
 }
-const clean = (g) => JSON.stringify(g, (k, v) => (k === '_here' || k === '_ver' || k === '_seenAt' || k === '_saveNow') ? undefined : v);
+const clean = (g) => JSON.stringify(g, (k, v) => (k === '_here' || k === '_ver' || k === '_seenAt' || k === '_saveNow' || k === '_buzz') ? undefined : v);
 // Change the game safely: read, change, write only if nobody else wrote in between (else try again)
-async function mutate(ctx, classId, change) {
+export async function mutate(ctx, classId, change) {
   for (let i = 0; i < 8; i++) {
     const g = await getGame(ctx.db, classId);
     const out = change(g);
     if (!g || out === undefined || out === g && g._noWrite) return { g, out };
     const r = await ctx.db.prepare('UPDATE live SET state = ?, ver = ver + 1, updated = ? WHERE class_id = ? AND ver = ?').bind(clean(g), nowISO(), classId, g._ver).run();
-    if (r.meta.changes) { if (g._saveNow) await saveResults(ctx, g); await push(ctx, classId); return { g, out }; }
+    if (r.meta.changes) { g._ver++; if (g._saveNow) await (g.kind === 'buzz' ? saveBuzz : saveResults)(ctx, g); await push(ctx, classId); return { g, out }; }
     await new Promise((res) => setTimeout(res, 30 + Math.random() * 120));
   }
   fail('The game is very busy. Please try again.');
@@ -71,6 +74,7 @@ function newQ(g, team) {
 export const playerOk = (g, member) => !g.periods.length || g.periods.includes(member.period || '');
 
 export function view(g, me, isTeacher) {
+  if (g.kind === 'buzz') return buzzView(g, me, isTeacher);
   const here = liveHere(g, Object.keys(g.players));
   const v = { gameId: g.gameId, classId: g.classId, phase: g.phase, setTitle: g.setTitle, periods: g.periods, settings: g.settings,
     winner: g.winner || '', startedAt: g.startedAt || '', misses: g.misses || 0, result: g.result || '',
@@ -90,7 +94,7 @@ export function view(g, me, isTeacher) {
   return v;
 }
 
-async function needOwnClass(ctx, classId) {
+export async function needOwnClass(ctx, classId) {
   if (!ctx.user || ctx.user.kind !== 'teacher') fail('Please sign in as a teacher.');
   const c = await ctx.db.prepare('SELECT * FROM classes WHERE id = ? AND tid = ?').bind(String(classId), ctx.user.tid).first();
   if (!c) fail('Class not found.');
@@ -184,6 +188,8 @@ export async function liveMakeTeams(ctx, classId) {
 }
 export async function liveGo(ctx, classId) {
   await needOwnClass(ctx, classId);
+  const now = await getGame(ctx.db, String(classId));
+  if (now && now.kind === 'buzz') return buzzGo(ctx, classId);
   const { g } = await mutate(ctx, String(classId), (g) => {
     if (!g || !g.teams.length) fail('Make teams first.');
     if (g.phase === 'pick') {
@@ -207,6 +213,7 @@ export async function liveEnd(ctx, classId, close) {
   if (close) { await ctx.db.prepare('DELETE FROM live WHERE class_id = ?').bind(String(classId)).run(); await push(ctx, classId); return null; }
   const { g } = await mutate(ctx, String(classId), (g) => {
     if (!g) return undefined;
+    if (g.kind === 'buzz') finishBuzz(g);
     if (g.phase === 'play') { g.phase = 'done'; if (g.settings.mode === 'altruism' && !g.result) g.result = 'stopped'; markSave(g); }
     return g;
   });
@@ -218,7 +225,7 @@ export async function liveKick(ctx, classId, who) {
     if (!g) return undefined;
     if (!g.players[who]) { g._noWrite = true; return g; }
     g.teams.forEach((t) => { const k = t.members.indexOf(who); if (k >= 0) { t.members.splice(k, 1); if (g.phase === 'play' && t.members.length && !t.done) newQ(g, t); } });
-    g.teams = g.teams.filter((t) => t.members.length || g.phase !== 'play');
+    g.teams = g.teams.filter((t) => t.members.length || (g.phase !== 'play' && g.phase !== 'buzz'));
     delete g.players[who];
     return g;
   });
@@ -244,17 +251,21 @@ async function saveResults(ctx, g) {
     const csv = rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
     await db.prepare('INSERT INTO snapshots (id, tid, class_id, set_id, title, csv, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .bind(newId(), cls.tid, g.classId, g.setId, ('Live game ' + localNow(tz).replace('T', ' ') + ' ' + cls.name + ' - ' + g.setTitle).slice(0, 120), csv, nowISO()).run();
-    const cardIds = ((await db.prepare('SELECT id FROM cards WHERE set_id = ?').bind(g.setId).all()).results || []).map((c) => c.id);
-    for (const e of ids) {
+    await saveMisses(db, g.setId, stats);
+  } catch (e) { console.log('live save: ' + e); }
+}
+// Add missed cards from a game to each student's "Missed cards" (also used by Quick Buzz)
+export async function saveMisses(db, setId, stats) {
+    const cardIds = ((await db.prepare('SELECT id FROM cards WHERE set_id = ?').bind(setId).all()).results || []).map((c) => c.id);
+    for (const e of Object.keys(stats)) {
       if (!stats[e].missed || !stats[e].missed.length) continue;
       const delta = {}; stats[e].missed.forEach((id) => { delta[id] = (delta[id] || 0) + 1; });
-      const row = await db.prepare('SELECT data FROM progress WHERE sid = ? AND set_id = ?').bind(e, g.setId).first();
+      const row = await db.prepare('SELECT data FROM progress WHERE sid = ? AND set_id = ?').bind(e, setId).first();
       const d = row ? parse(row.data) : {};
       d.miss = addMiss(d.miss, delta, cardIds);
       await db.prepare(`INSERT INTO progress (sid, set_id, data, mastered, total, match_best, test_best, prep_passed, updated) VALUES (?, ?, ?, 0, ?, '', '', 0, ?)
-        ON CONFLICT (sid, set_id) DO UPDATE SET data = excluded.data, updated = excluded.updated`).bind(e, g.setId, JSON.stringify(d), cardIds.length, nowISO()).run();
+        ON CONFLICT (sid, set_id) DO UPDATE SET data = excluded.data, updated = excluded.updated`).bind(e, setId, JSON.stringify(d), cardIds.length, nowISO()).run();
     }
-  } catch (e) { console.log('live save: ' + e); }
 }
 
 function altruism(g, t, ok) {
@@ -290,7 +301,7 @@ export async function livePoll(ctx) {
   const p = g.players[me];
   let needWrite = false;
   if (!p && g.phase !== 'done') needWrite = true;
-  else if (p && !p.team && (g.phase === 'teams' || g.phase === 'play') && g.teams.length) needWrite = true;
+  else if (p && !p.team && (g.phase === 'teams' || g.phase === 'play' || g.phase === 'buzz') && g.teams.length) needWrite = true;
   else if (p && p.team && g.phase === 'play') {
     const t = g.teams.find((x) => x.id === p.team);
     if (t && t.q) { const holder = Object.keys(t.q.holders).find((e) => t.q.holders[e].includes(t.q.right)); if (holder && holder !== me && !liveHere(g, [holder])[holder]) needWrite = true; }
@@ -301,7 +312,7 @@ export async function livePoll(ctx) {
       g2._here[me] = true;
       let p2 = g2.players[me];
       if (!p2 && g2.phase !== 'done') p2 = g2.players[me] = { name: f.member.name || 'Student', period: f.member.period || '', team: '' };
-      if (p2 && !p2.team && (g2.phase === 'teams' || g2.phase === 'play') && g2.teams.length) {
+      if (p2 && !p2.team && (g2.phase === 'teams' || g2.phase === 'play' || g2.phase === 'buzz') && g2.teams.length) {
         const small = g2.teams.slice().sort((a, b) => a.members.length - b.members.length)[0];
         small.members.push(me); p2.team = small.id;
       }

@@ -29,5 +29,7 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS snapshots_tid ON snapshots(tid)`,
   `CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, set_id TEXT, reason TEXT, created TEXT, done INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS live (class_id TEXT PRIMARY KEY, tid TEXT, ver INTEGER DEFAULT 0, state TEXT, updated TEXT)`,
+  // Quick Buzz: one row per buzz; the row number (id) is the order students buzzed in
+  `CREATE TABLE IF NOT EXISTS live_buzz (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT, n INTEGER, sid TEXT, at INTEGER, UNIQUE (game_id, n, sid))`,
   `CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)`
 ];

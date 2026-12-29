@@ -10,7 +10,8 @@ const PUBLIC = new Set(['login', 'devLogin', 'logout', 'boot', 'previewClass', '
   'setAssignHidden', 'setAssignDates', 'setPause', 'endPause', 'setAutoReports', 'classReport', 'snapshotNow', 'getSnapshot', 'addFolder', 'addTag',
   'moveSetFolder', 'renameFolder', 'saveSet', 'duplicateSet', 'setSetArchived', 'deleteSet', 'saveImage', 'importSets', 'searchPublic', 'reportSet',
   'adminData', 'adminSetBlocked', 'adminReportDone', 'exportPart', 'markBackup',
-  'liveStart', 'liveTeacher', 'liveOpenPick', 'liveAddTeam', 'livePick', 'liveMakeTeams', 'liveGo', 'liveEnd', 'liveKick', 'livePoll', 'liveAnswer']);
+  'liveStart', 'liveTeacher', 'liveOpenPick', 'liveAddTeam', 'livePick', 'liveMakeTeams', 'liveGo', 'liveEnd', 'liveKick', 'livePoll', 'liveAnswer',
+  'buzzStart', 'buzzGo', 'buzzNext', 'buzzOpen', 'buzzReveal', 'buzzMark', 'buzz', 'buzzAnswer', 'buzzTimeout', 'buzzImage']);
 
 let ready = false;   // tables are created once per server start
 async function setup(db) {

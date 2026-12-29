@@ -29,3 +29,8 @@ npm install
 ## Free plan limits (Cloudflare, Dec 2026)
 About 100,000 page requests a day and 5 million database rows read a day. Plenty for many classes.
 Paid plan ($5/month) if it ever grows past that.
+
+## Source files
+- `src/Index.html` = the page (newest source; the copy in avilaja-schs.github.io/study-hub is the older Apps Script version)
+- `src/quickbuzz.js` + `functions/_lib/buzz.js` = Quick Buzz (screens + rules)
+- `python3 build.py` makes `public/index.html`. `sh run-test.sh` builds and runs all tests (needs `.dev.vars` with DEV_LOGIN=1, LIBRARY_ON=1, ADMIN_EMAILS=admin@example.org).
