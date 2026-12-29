@@ -21,6 +21,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const words = [['Enzyme', 'A protein that speeds up reactions', 'Una proteína que acelera reacciones'], ['Substrate', 'What an enzyme works on'], ['Osmosis', 'Water moving across a membrane'], ['Glucose', 'A simple sugar'], ['Catalase', 'Breaks down hydrogen peroxide'], ['Starch', 'A chain of glucose']];
   const sv = await raw(T, 'saveSet', { title: 'Enzymes', classIds: [C.classId], cards: words.map(([term, definition, es], i) => ({ term, definition, es: es || '', imageId: i === 0 ? imgId : '' })) });
   const key = Object.fromEntries(words.map((w) => [w[1], w[0]]));
+  // sets in folders with tags: the games must never change them (checked again at the end)
+  await raw(T, 'saveSet', { title: 'Tagged set', folders: ['Marine Biology', 'QL'], tags: ['Marine Bio', 'Mine'], cards: words.map(([term, definition]) => ({ term, definition, quiz: true })) });
+  const library = async () => { const t = (await raw(T, 'boot')).teacher, cards = []; for (const x of t.sets) cards.push((await raw(T, 'getSet', x.setId)).cards); return JSON.stringify([t.sets, t.folders, t.tags, t.assign, cards]); };
+  const before = await library();
   const stu = [];
   for (let i = 0; i < 30; i++) { const s = await raw('', 'devLogin', 'buzz' + i + '@student.example.org', '', 'student'); stu.push({ tk: s.token, name: 'Student ' + String(i).padStart(2, '0') }); await raw(s.token, 'joinClass', C.code, stu[i].name, i % 2 ? '1' : '2'); }
 
@@ -124,6 +128,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await raw(T, 'buzzStart', C.classId, { ...ALL, classGoal: 60 }); await joinAll(stu); await raw(T, 'liveGo', C.classId); await sleep(20); await Promise.all(stu.map((s) => raw(s.tk, 'buzz', C.classId, 1)));
   g = await raw(T, 'liveTeacher', C.classId); ok(g.r.picking, '30 buzz at once: drawing held'); const full = await raw(stu[0].tk, 'livePoll'), rightI = full.r.opts.indexOf(key[full.r.prompt]); t0 = Date.now();
   await Promise.all(stu.map((s, i) => raw(s.tk, 'buzzPick', C.classId, 1, i < 21 ? rightI : (rightI + 1) % 4))); g = await raw(T, 'liveTeacher', C.classId); ok(g.r.over && g.r.res.right === 21 && g.r.res.total === 30 && g.classPts === 22, '30 answers at once: all counted (' + (Date.now() - t0) + ' ms)');
+  // replay only the missed questions
+  await raw(T, 'buzzStart', C.classId, { ...ALL, count: 3, classGoal: 30 }); await joinAll(ten); await raw(T, 'liveGo', C.classId); const missedQ = [];
+  for (let n = 1; n <= 3; n++) { await sleep(20); g = await raw(T, 'buzzAll', C.classId, n); if (n < 3) missedQ.push(g.r.prompt); for (const [i, s] of ten.entries()) await pickRight(s, n, n === 3 ? i < 8 : i < 6); g = await raw(T, 'buzzNext', C.classId, n); }
+  ok(g.phase === 'done' && g.nHard === 2, 'game knows which questions to replay: 60% right yes, 80% right no'); g = await raw(T, 'buzzReplay', C.classId); ok(g.total === 2 && g.replay && g.goal === 20 && missedQ.includes(g.r.prompt), 'replay has only the 2 missed questions, with a smaller class goal');
+  for (let n = 1; n <= 2; n++) { await sleep(20); g = await raw(T, 'buzzAll', C.classId, n); if (n === 2) ok(missedQ.includes(g.r.prompt), 'second one is also a missed question'); for (const s of ten) await pickRight(s, n, true); g = await raw(T, 'buzzNext', C.classId, n); }
+  ok(g.phase === 'done' && g.nHard === 0 && await raw(T, 'buzzReplay', C.classId).then(() => false, () => true), 'all right now: nothing left to replay'); g = await raw(T, 'liveGo', C.classId); ok(g.total === 3 && !g.replay, 'Play again goes back to the full game');
   // the same on real screens
   await raw(T, 'liveEnd', C.classId, true); await tp.click('[data-act=liveBackToClass]'); await tp.click('[data-act=buzzSetup]'); for (const n of ['fair', 'all', 'hide']) await tp.check('[name=' + n + ']'); await tp.selectOption('[name=classGoal]', '20'); await tp.selectOption('[name=read]', '0');
   await tp.locator('[name=fair]').scrollIntoViewIfNeeded(); await shot(tp, 'setup2'); await tp.click('[data-form=buzzSetup] [type=submit]');
@@ -133,10 +143,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await wrongPick(b, false); await b.waitForSelector('text=Respuesta guardada'); await tp.waitForSelector('text=1 of 2 answered'); await shot(tp, 'pick'); await shot(b, 'picked-phone'); await wrongPick(a, true);
   await tp.waitForSelector('text=1 of 2 got it right'); await a.waitForSelector('text=+2 points'); await b.waitForSelector('text=Esta vez no'); ok(await tp.locator('.bz-scores').count() === 0 && await a.locator('.bz-scores').count() === 0, 'no scoreboard on any screen'); await shot(tp, 'all-over'); await shot(b, 'miss-phone');
   await tp.click('[data-act=bzNext]'); await tp.waitForSelector('text=Question 2 of'); await tp.waitForSelector('[data-act=bzReveal]'); await tp.waitForSelector('text=Everyone answers!', { timeout: 9000 }); await tp.click('[data-act=bzReveal]'); await tp.waitForSelector('text=0 of 0 got it right'); ok(true, 'nobody buzzed: everyone still gets to answer');
-  ok(await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: still no sideways scroll'); await tp.click('[data-act=bzEnd]'); await tp.click('[data-act=confirmYes]'); await tp.waitForSelector('.bz-scores'); await shot(tp, 'done2'); await raw(T, 'liveEnd', C.classId, true);
+  ok(await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: still no sideways scroll'); await tp.click('[data-act=bzEnd]'); await tp.click('[data-act=confirmYes]'); await tp.waitForSelector('.bz-scores'); await shot(tp, 'done2'); await tp.click('[data-act=bzReplay]'); await tp.waitForSelector('text=🔁 Replay'); ok(true, 'Replay button starts the short game');
+  await tp.evaluate(() => { window.said = []; speechSynthesis.speak = (u) => said.push([u.lang, u.text]); }); await tp.click('[data-act=bzSay][data-l=""]'); ok(await tp.evaluate(() => said[0][1] === __S.lt.r.prompt && /^en/.test(said[0][0])), 'Read aloud button reads the question'); await shot(tp, 'replay'); await raw(T, 'liveEnd', C.classId, true);
   // ---- out loud only, then the old live game still works ----
   g = await raw(T, 'buzzStart', C.classId, { show: 'aloud', who: 'solo' }); await joinAll(stu.slice(0, 4)); g = await raw(T, 'liveGo', C.classId); ok(g.r.aloud && !g.r.openAt, 'out-loud game needs no study set'); await raw(T, 'liveEnd', C.classId, true);
   g = await raw(T, 'liveStart', C.classId, { setId: sv.setId, goal: 3, teamSize: 2 }); await joinAll(stu.slice(0, 4)); await Promise.all(stu.slice(0, 4).map((s) => raw(s.tk, 'livePoll'))); await raw(T, 'liveMakeTeams', C.classId); g = await raw(T, 'liveGo', C.classId); ok(g.phase === 'play' && !g.kind, 'team race still works'); await raw(T, 'liveEnd', C.classId, true);
+  ok(await library() === before, 'sets, cards, tags, folders and class assignments are exactly the same after all games');
   ok(!errors.length, 'no page errors ' + errors.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH', e); process.exit(1); });

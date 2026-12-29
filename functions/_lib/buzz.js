@@ -49,6 +49,11 @@ function draw(g) {
   g.r.drawnAt = Date.now();
   if (everyone(g)) g.r.pickAt = Date.now();
 }
+// A question to practice again: under 70% of the class right, or (one student at a time) someone missed it or nobody got it
+const isHard = (r) => r.res ? r.res.right < 0.7 * r.res.total || !r.res.total : !r.winner || r.out.some((x) => x.why === 'wrong');
+const hardIds = (g) => (g.log || []).filter((x) => x.id && x.hard).map((x) => x.id);
+// Read-aloud time in seconds, so buzzers do not open while the question is still being read
+const speakSecs = (s) => Math.min(30, 2 + String(s || '').split(/\s+/).length * 0.45);
 const waitingDraw = (g) => !!(g.settings.fair && g.r && !g.r.drawn);
 // Whose turn is it, and until when? (worked out from the buzz order, so there is nothing to keep in step)
 function turn(g) {
@@ -65,7 +70,7 @@ export function buzzView(g, me, isTeacher) {
   const name = (sid) => (g.players[sid] || {}).name || 'Student';
   const teamView = (t) => ({ id: t.id, name: t.name, emoji: t.emoji, score: hidden && (isTeacher || t.id !== teamOf(g, me)) ? null : t.score || 0, members: t.members.map((e) => ({ name: name(e), here: !!here[e], me: e === me })) });
   const v = { kind: 'buzz', gameId: g.gameId, classId: g.classId, ver: g._ver || 0, nb: (g._buzz || []).length + (g._picks || []).length, now: Date.now(), phase: g.phase,
-    setTitle: g.setTitle, periods: g.periods, settings: st, teams: g.teams.map(teamView), nPlayers: ids.length, total: g.total, shown: g.used || 0, hasSet: g.deck.length > 0,
+    setTitle: g.setTitle, periods: g.periods, settings: st, teams: g.teams.map(teamView), nPlayers: ids.length, total: g.total, replay: !!g.replay, shown: g.used || 0, hasSet: g.deck.length > 0,
     goal: g.goal || 0, classPts: g.goal ? classPts(g) : 0,
     top: hidden ? [] : ids.map((e) => ({ name: name(e), pts: pts[e] || 0, me: e === me })).filter((x) => x.pts).sort((a, b) => b.pts - a.pts || (a.name < b.name ? -1 : 1)).slice(0, st.hide ? 3 : 8) };
   if (isTeacher) {
@@ -75,6 +80,7 @@ export function buzzView(g, me, isTeacher) {
       return { name: name(e), period: g.players[e].period || '', team: tm ? tm.emoji + ' ' + tm.name : '', r: x.r, w: x.w }; });
   } else v.players = [];
   if (g.phase === 'done') {
+    if (isTeacher) v.nHard = hardIds(g).length;
     const best = Math.max(0, ...(st.who === 'teams' ? g.teams.map((t) => t.score || 0) : ids.map((e) => pts[e] || 0)));
     v.winners = !best ? [] : st.who === 'teams' ? g.teams.filter((t) => t.score === best).map((t) => t.emoji + ' ' + t.name) : ids.filter((e) => pts[e] === best).map(name);
     if (!isTeacher && me && g.players[me]) v.iWon = best > 0 && (st.who === 'teams' ? (g.teams.find((t) => t.id === teamOf(g, me)) || {}).score === best : pts[me] === best);
@@ -87,7 +93,7 @@ export function buzzView(g, me, isTeacher) {
       turn: tn ? { name: tn.sid ? name(tn.sid) : '', deadline: tn.deadline, sid: isTeacher ? tn.sid : '', me: !!me && tn.sid === me } : null };
     if (r.res) R.res = r.res;
     if (!r.aloud) {
-      R.prompt = r.prompt; R.side = r.side; R.es = r.es; R.vi = r.vi; R.img = r.img;
+      R.prompt = r.prompt; R.side = r.side; R.lang = g.lang || 'en'; R.es = r.es; R.vi = r.vi; R.img = r.img;
       if (tn && (isTeacher || tn.sid === me || R.picking) || r.over) R.opts = r.opts;
       if (r.over) { R.right = r.right; R.imgAfter = r.imgAfter; }
     }
@@ -128,9 +134,9 @@ export async function buzzStart(ctx, classId, o) {
     kind: 'buzz', gameId: newId(), classId: cls.id, setId: set ? set.id : '', setTitle: set ? set.title : 'Quick Buzz', phase: 'lobby', createdAt: nowISO(),
     periods: (o.periods || []).map(String).filter((p) => String(cls.periods || '').split(/[,;]+/).map((x) => x.trim()).includes(p)),
     settings: { who: o.who === 'teams' ? 'teams' : 'solo', teamSize: num(o.teamSize, 2, 10, 4), show: aloudOnly ? 'aloud' : 'screen', answerWith,
-      read: num(o.read, 0, 60, 5), answerSec: num(o.answerSec, 0, 120, 15), rest: o.rest !== false, pics,
+      read: num(o.read, 0, 60, 5), answerSec: num(o.answerSec, 0, 120, 15), rest: o.rest !== false, pics, speak: !!o.speak,
       fair: !!o.fair, all: !!o.all, hide: !!o.hide, classGoal: o.classGoal === 'auto' ? 'auto' : num(o.classGoal, 0, 9999, 0) },
-    deck, total: aloudOnly ? 0 : count ? Math.min(count, deck.length) : deck.length,
+    deck, lang: set ? (answerWith === 'term' ? set.def_lang : set.term_lang) || 'en' : 'en', total: aloudOnly ? 0 : count ? Math.min(count, deck.length) : deck.length,
     players: {}, teams: [], pts: {}, stats: {}, turns: {}, log: [], r: null
   };
   await db.prepare('INSERT INTO live (class_id, tid, ver, state, updated) VALUES (?, ?, 0, ?, ?) ON CONFLICT (class_id) DO UPDATE SET state = excluded.state, ver = live.ver + 1, updated = excluded.updated')
@@ -145,12 +151,12 @@ function newRound(g, aloud) {
   const active = Object.keys(g.players).filter((e) => liveHere(g, [e])[e]).length;
   if (g.settings.rest && g.run && g.run.n >= 2 && active >= 3) { r.rest = [g.run.sid]; g.run = null; }   // won 2 in a row: sit out one
   if (!aloud) {
-    const c = g.deck[g.used++], others = {}, right = c.a; others[lnorm(right)] = 1;
+    const c = (g.play || g.deck)[g.used++], others = {}, right = c.a; others[lnorm(right)] = 1;
     let opts = [right];
     shuffle(g.deck).forEach((x) => { if (opts.length < 4 && !others[lnorm(x.a)]) { others[lnorm(x.a)] = 1; opts.push(x.a); } });
     opts = shuffle(opts);
     Object.assign(r, { card: c.id, prompt: lnorm(c.p) === '(picture)' ? '' : c.p, es: c.es, vi: c.vi, img: c.img, imgAfter: c.after, side: g.settings.answerWith === 'def' ? 'term' : 'def',
-      opts, right: opts.indexOf(right), openAt: Date.now() + g.settings.read * 1000 });
+      opts, right: opts.indexOf(right), openAt: Date.now() + Math.round(1000 * (g.settings.speak && g.settings.read ? Math.max(g.settings.read, speakSecs(c.p)) : g.settings.read)) });
   }
   g.r = r; g._buzz = []; g._picks = [];
 }
@@ -164,7 +170,7 @@ function closeRound(g, winner) {
     g.run = g.run && g.run.sid === winner ? { sid: winner, n: g.run.n + 1 } : { sid: winner, n: 1 };
   } else g.run = null;
   const nm = (sid) => (g.players[sid] || {}).name || '';
-  g.log.push({ q: r.aloud ? '(asked out loud)' : r.prompt || '(picture)', a: r.aloud ? '' : r.opts[r.right], by: winner ? nm(winner) : '', miss: r.out.filter((x) => x.why === 'wrong').map((x) => nm(x.sid)) });
+  g.log.push({ id: r.card || '', hard: isHard(r), q: r.aloud ? '(asked out loud)' : r.prompt || '(picture)', a: r.aloud ? '' : r.opts[r.right], by: winner ? nm(winner) : '', miss: r.out.filter((x) => x.why === 'wrong').map((x) => nm(x.sid)) });
 }
 // Everyone answers: score every secret pick at once
 function closeAll(g) {
@@ -184,7 +190,7 @@ function closeAll(g) {
   });
   [...new Set([line[0], winner].filter(Boolean))].forEach((e) => { g.turns[e] = (g.turns[e] || 0) + 1; });
   g.run = winner ? { sid: winner, n: g.run && g.run.sid === winner ? g.run.n + 1 : 1 } : null;
-  g.log.push({ q: r.prompt || '(picture)', a: r.opts[r.right], by: r.res.right + ' of ' + r.res.total + ' students' + (winner ? ' (turn: ' + nm(winner) + ')' : ''), miss: picks.filter((x) => x.i !== r.right).map((x) => nm(x.sid)) });
+  g.log.push({ id: r.card, hard: isHard(r), q: r.prompt || '(picture)', a: r.opts[r.right], by: r.res.right + ' of ' + r.res.total + ' students' + (winner ? ' (turn: ' + nm(winner) + ')' : ''), miss: picks.filter((x) => x.i !== r.right).map((x) => nm(x.sid)) });
 }
 const stat = (g, sid) => g.stats[sid] || (g.stats[sid] = { r: 0, w: 0, missed: [] });
 // This student did not get it: 'wrong' counts as a miss, 'time' and 'skip' do not
@@ -204,12 +210,14 @@ async function change(ctx, classId, fn) {   // teacher buttons
   });
   return view(g, '', true);
 }
-export async function buzzGo(ctx, classId) {   // start (or play again)
+export const buzzReplay = (ctx, classId) => buzzGo(ctx, classId, true);   // a short game with only the questions the class missed
+export async function buzzGo(ctx, classId, replay) {   // start (or play again)
   await needOwnClass(ctx, classId);
   const row = await ctx.db.prepare('SELECT state FROM live WHERE class_id = ?').bind(String(classId)).first();
   if (row) await clearBuzz(ctx.db, JSON.parse(row.state).gameId);
   return change(ctx, classId, (g) => {
     if (g.phase === 'buzz') return false;
+    const again = hardIds(g); if (replay && !again.length) fail('No missed questions to replay.');
     if (!Object.keys(g.players).length) fail('No students have joined yet.');
     if (g.settings.who === 'teams') {
       if (!g.teams.length) fail('Make teams first.');
@@ -222,10 +230,14 @@ export async function buzzGo(ctx, classId) {   // start (or play again)
       g.teams = g.teams.filter((t) => t.members.length);
     } else { g.teams = []; Object.keys(g.players).forEach((e) => { g.players[e].team = ''; }); }
     g.teams.forEach((t) => { t.score = 0; });
-    Object.assign(g, { phase: 'buzz', startedAt: nowISO(), deck: shuffle(g.deck), used: 0, asked: 0, pts: {}, stats: {}, turns: {}, log: [], run: null, r: null, saved: false });
+    if (!g.count) g.count = g.total;   // the normal number of questions (a replay is shorter)
+    g.deck = shuffle(g.deck); g.replay = !!replay;
+    g.play = replay ? g.deck.filter((c) => again.includes(c.id)) : g.deck.slice(0, g.count);
+    g.total = g.play.length;
+    Object.assign(g, { phase: 'buzz', startedAt: nowISO(), used: 0, asked: 0, pts: {}, stats: {}, turns: {}, log: [], run: null, r: null, saved: false });
     // automatic class goal: about 6 of every 10 answers right
     const cg = g.settings.classGoal, people = Object.keys(liveHere(g, Object.keys(g.players))).filter((e) => g._here[e]).length || 1, qs = g.total || 10;
-    g.goal = cg === 'auto' ? Math.max(3, Math.round(0.6 * qs * (g.settings.all && g.settings.show !== 'aloud' ? people : 1))) : cg;
+    g.goal = cg === 'auto' ? Math.max(3, Math.round(0.6 * qs * (g.settings.all && g.settings.show !== 'aloud' ? people : 1))) : replay && cg ? Math.max(1, Math.round(cg * qs / (g.count || qs))) : cg;
     newRound(g, g.settings.show === 'aloud');
   });
 }
@@ -366,7 +378,7 @@ export async function saveBuzz(ctx, g) {
     // a leading = + - @ would run as a formula in a spreadsheet, so put a ' in front
     const csv = rows.map((r) => r.map((v) => '"' + String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"').join(',')).join('\r\n');
     await db.prepare('INSERT INTO snapshots (id, tid, class_id, set_id, title, csv, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(newId(), cls.tid, g.classId, g.setId, ('Quick Buzz ' + localNow(tz).replace('T', ' ') + ' ' + cls.name + (g.setId ? ' - ' + g.setTitle : '')).slice(0, 120), csv, nowISO()).run();
+      .bind(newId(), cls.tid, g.classId, g.setId, ((g.replay ? 'Quick Buzz replay ' : 'Quick Buzz ') + localNow(tz).replace('T', ' ') + ' ' + cls.name + (g.setId ? ' - ' + g.setTitle : '')).slice(0, 120), csv, nowISO()).run();
     if (g.setId) await saveMisses(db, g.setId, g.stats);
   } catch (e) { console.log('buzz save: ' + e); }
 }

@@ -4,7 +4,7 @@
 // Phones say "I'm here" in the live_seen table (written at most every 8 seconds per phone).
 import { fail, newId, nowISO, localNow, parse, periodsOf, addMiss, shuffle, clip } from './util.js';
 import { buzzView, loadBuzz, saveBuzz, buzzGo, finishBuzz } from './buzz.js';   // Quick Buzz shares the lobby, teams and saving
-export { buzzStart, buzzGo, buzzNext, buzzOpen, buzzReveal, buzzMark, buzz, buzzAnswer, buzzTimeout, buzzImage, buzzDraw, buzzPick, buzzAll } from './buzz.js';
+export { buzzStart, buzzGo, buzzNext, buzzOpen, buzzReveal, buzzMark, buzz, buzzAnswer, buzzTimeout, buzzImage, buzzDraw, buzzPick, buzzAll, buzzReplay } from './buzz.js';
 
 // Tell every phone and the projector about a change right away (Worker version only; Pages keeps polling)
 export async function push(ctx, classId) {

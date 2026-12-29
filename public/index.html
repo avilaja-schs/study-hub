@@ -3532,9 +3532,23 @@ showLiveT = function (v) {
   if (!isBz(v)) return _bzShowLiveT(v);
   if (S.view !== 'liveT' || bzOld(v, S.lt)) return;
   bzClock(v);
+  bzVoice(v, S.lt);
   if (isBz(S.lt) && (v.phase === 'done' && v.winners.length && S.lt.phase === 'buzz' || bzGoalNow(v, S.lt))) confetti();
   S.lt = v; bzImages(v, S.classId); bzDraw('ltKey', v); liveSocket(S.classId, 'teacher');
 };
+// Projector read-aloud: the question (and the choices, once they show). Pressing a button or the "auto" setting starts it.
+function bzSpeak(r, lang) { speak(lang === 'es' && r.es || lang === 'vi' && r.vi || r.prompt, lang || r.lang); }
+function bzVoice(v, old) {
+  var r = v.r, o = isBz(old) && old.gameId === v.gameId ? old.r : null;
+  if (!('speechSynthesis' in window) || (o && r && o.n === r.n && o.over === r.over) || (!r && !o)) return;
+  speechSynthesis.cancel();                       // new question or answer shown: stop the old voice
+  if (v.settings.speak && v.phase === 'buzz' && r && !r.over && !r.aloud && r.prompt && (!o || o.n !== r.n)) bzSpeak(r);
+}
+function bzVoiceBtns(r) {
+  if (r.aloud || !r.prompt || r.over) return '';
+  var b = function (lang, label) { return '<button class="btn ghost small" data-act="bzSay" data-l="' + lang + '">🔊 ' + label + '</button>'; };
+  return '<div class="row bz-ctl">' + b('', 'Read aloud') + (r.es ? b('es', 'Español') : '') + (r.vi ? b('vi', 'Tiếng Việt') : '') + '</div>';
+}
 function bzGoalNow(v, old) { return v.goal && old.gameId === v.gameId && v.classPts >= v.goal && old.classPts < v.goal; }   // the class goal was just reached
 function bzDraw(slot, v) { var k = bzKey(v); if (k === S[slot]) return; S[slot] = k; render(); bzTick(); bzScroll(v); }
 // Phones: go to the top for a new question, and down to the choices when it is time to answer
@@ -3625,7 +3639,7 @@ viewLive = function () {
   if (r.aloud) h += '<p class="bz-q">🗣 ' + t('bzAloud') + '</p>';
   else {
     var tr = S.lang === 'es' ? r.es : S.lang === 'vi' ? r.vi : '';
-    h += bzPic(r.img) + (r.prompt ? '<div class="bz-q"><span class="txt">' + esc(r.prompt) + '</span> ' + sayBtn(r.prompt, 'en') + '</div>' : '') +
+    h += bzPic(r.img) + (r.prompt ? '<div class="bz-q"><span class="txt">' + esc(r.prompt) + '</span> ' + sayBtn(r.prompt, r.lang) + '</div>' : '') +
       (tr ? '<div class="trans" lang="' + S.lang + '"><span class="txt">' + esc(tr) + '</span> ' + sayBtn(tr, S.lang) + '</div>' : '');
   }
   h += '</div><div class="bz-area">';
@@ -3690,14 +3704,14 @@ viewLiveT = function () {
   }
   if (v.phase === 'done') {
     return h + '<div class="panel" style="text-align:center"><p class="live-emoji">🏆</p><h2 class="live-win">' + (v.winners.length ? esc(v.winners.join(', ')) + (v.winners.length > 1 ? ' tie!' : teams ? ' win!' : ' wins!') : 'Game over') + '</h2></div>' + bzGoal(v) +
-      '<div class="panel">' + (bzScores(v) || '<p class="muted">No points this time.</p>') + '</div><div class="row" style="justify-content:center"><button class="btn big" data-act="liveGo">↺ Play again</button>' +
+      '<div class="panel">' + (bzScores(v) || '<p class="muted">No points this time.</p>') + '</div><div class="row" style="justify-content:center">' + (v.nHard ? '<button class="btn big" data-act="bzReplay">🔁 Replay missed questions (' + v.nHard + ')</button>' : '') + '<button class="btn big' + (v.nHard ? ' ghost' : '') + '" data-act="liveGo">↺ Play again</button>' +
       (teams ? '<button class="btn ghost big" data-act="liveTeams">🔀 New teams</button>' : '') + '<button class="btn ghost big" data-act="buzzSetup">⚙ Change settings</button></div>' +
       participationHTML(v).replace(/<p class="muted small">0 right.*?<\/p>/, '<p class="muted small">Not everyone gets a turn in a buzzer game. The report also shows how many times each student buzzed.</p>') +
       '<p class="muted" style="text-align:center">Results are saved as a report on the class page.</p></main>';
   }
   var all = v.settings.all && !v.r.aloud, r = v.r, st = bzStage(r), last = !r.aloud && v.shown >= v.total;
-  h += '<div class="bz-top"><span>🔔 ' + (r.aloud ? 'Asked out loud' : bzQNo(v)) + '</span><span>' + (r.rest.length ? '🌟 ' + (all ? 'No buzzer this time: ' : 'Resting this one: ') + esc(r.rest.join(', ')) : '') + '</span></div>' + bzGoal(v) +
-    '<div class="bz-grid' + (bzHidden(v) ? ' one' : '') + '"><section><div class="panel bz-main">' + (r.aloud ? '<p class="bz-q">🗣 Ask your question out loud</p>' : bzPic(r.img) + (r.prompt ? '<div class="bz-q txt">' + esc(r.prompt) + '</div>' : ''));
+  h += '<div class="bz-top"><span>🔔 ' + (r.aloud ? 'Asked out loud' : bzQNo(v)) + (v.replay ? ' · 🔁 Replay' : '') + '</span><span>' + (r.rest.length ? '🌟 ' + (all ? 'No buzzer this time: ' : 'Resting this one: ') + esc(r.rest.join(', ')) : '') + '</span></div>' + bzGoal(v) +
+    '<div class="bz-grid' + (bzHidden(v) ? ' one' : '') + '"><section><div class="panel bz-main">' + (r.aloud ? '<p class="bz-q">🗣 Ask your question out loud</p>' : bzPic(r.img) + (r.prompt ? '<div class="bz-q txt">' + esc(r.prompt) + '</div>' : '') + bzVoiceBtns(r));
   if (st === 'wait') h += r.openAt ? '<p class="bz-big">📖 Read… <span id="bzCount"></span></p>' : '<p class="bz-big">🔒 Buzzers are locked</p>';
   if (st === 'open') h += '<p class="bz-big on">🔔 Buzz now! <small>¡Toca ya! · Bấm chuông!</small></p>' + (r.drawAt ? '<p class="bz-line">🎲 Drawing in <strong id="bzDrawIn"></strong> · in the drawing: <strong>' + r.nBuzz + '</strong> · you do not have to be fast</p>' : '');
   if (st === 'pick') h += '<p class="bz-big turn">✋ Everyone answers! <small>' + r.nPicked + ' of ' + r.nHere + ' answered</small></p>' + (r.turn && r.turn.name ? '<p class="bz-line">🔔 <strong>' + esc(r.turn.name) + '</strong> has the turn (2 points)</p>' : '') + bzTimer(v);
@@ -3739,7 +3753,7 @@ function bzSetupModal() {
     '<div id="bzAllBox">' + tick('all', '✋ Everyone answers: the whole class picks in secret. Right = 1 point, or 2 for the student with the turn') + '</div>' +
     tick('hide', '🙈 Hidden scores: students see only their own points until the end') +
     sel('classGoal', '🎯 Class goal (points the whole class earns together)', [['auto', 'Automatic (about 6 of 10 answers right)'], [20, 20], [40, 40], [60, 60], [80, 80], [100, 100], [150, 150], [200, 200], [300, 300], [0, 'Off']], 'auto') + '</fieldset>' +
-    tick('rest', '🌟 Spread turns around: after 2 wins in a row, that student skips the next buzzer') + tick('pics', '🖼 Show card pictures') +
+    tick('rest', '🌟 Spread turns around: after 2 wins in a row, that student skips the next buzzer') + tick('pics', '🖼 Show card pictures') + '<label class="choice"><input type="checkbox" name="speak"' + (o.speak ? ' checked' : '') + '> 🔊 Read each question aloud by itself on this computer (you can always press Read aloud)</label>' +
     '<div class="row" style="margin-top:12px"><button class="btn big" type="submit">▶ Open the game</button><button class="btn ghost" type="button" data-act="closeModal">Cancel</button></div></form>', { tone: 'wide' });
   bzFormShow();
 }
@@ -3756,7 +3770,7 @@ document.addEventListener('submit', function (e) {
   var o = {}, sb = f.querySelector('button[type=submit]');
   ['setId', 'pool', 'answerWith', 'count', 'read', 'answerSec', 'teamSize', 'classGoal'].forEach(function (n) { o[n] = f.querySelector('[name=' + n + ']').value; });
   ['show', 'who'].forEach(function (n) { o[n] = f.querySelector('[name=' + n + ']:checked').value; });
-  ['rest', 'pics', 'fair', 'all', 'hide'].forEach(function (n) { o[n] = f.querySelector('[name=' + n + ']').checked; });
+  ['rest', 'pics', 'fair', 'all', 'hide', 'speak'].forEach(function (n) { o[n] = f.querySelector('[name=' + n + ']').checked; });
   store('sh-buzz', JSON.stringify(o));
   o.periods = [].map.call(f.querySelectorAll('[name=period]:checked'), function (x) { return x.value; });
   sb.disabled = true;
@@ -3775,6 +3789,8 @@ Object.assign(ACT, {
     document.querySelectorAll('.bz-opts button').forEach(function (b) { b.disabled = true; }); el.classList.add('sel');
     callRetry('buzzPick', [S.lv.classId, n, i]).then(showLive).catch(function () { S.lvKey = ''; bzRefresh(); toast(t('saveFail')); });
   },
+  bzSay: function (el) { var v = S.lt; if (isBz(v) && v.r) bzSpeak(v.r, el.getAttribute('data-l')); },
+  bzReplay: function (el) { el.disabled = true; callRetry('buzzReplay', [S.classId]).then(showLiveT).catch(function (e) { el.disabled = false; toast(errText(e)); }); },
   bzAll: function (el) { bzT('buzzAll')(el); },
   bzAns: function (el) {
     var n = Number(el.getAttribute('data-n')), i = Number(el.getAttribute('data-i'));
