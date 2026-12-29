@@ -5,16 +5,29 @@
 // number gives the order. So 30 students can buzz in the same second and nobody's buzz is lost.
 //
 // One question ("round") g.r:  { n, card, prompt, opts, right, openAt, out: [...], over, winner, rest: [...] }
+//
+// Fairness switches (all chosen before the game):
+//   fair      = everyone who buzzes in the first 5 seconds goes into a drawing; fewer turns so far = better chance
+//   all       = everyone answers: when someone gets the turn, the whole class picks an answer in secret.
+//               Right answer = 1 point. The turn point (+1 more) goes to the first student in line who is right.
+//   hide      = students (and the projector) see no scores until the end; each student sees only their own
+//   classGoal = points the whole class tries to reach together (0 = off)
+//
 //   openAt = when buzzers unlock (reading time);  out = students who already missed;  rest = sitting out this one
 import { fail, newId, nowISO, localNow, shuffle } from './util.js';
 import { mutate, view, needOwnClass, push, playerOk, saveMisses, liveHere, lnorm } from './live.js';
 
 const num = (x, lo, hi, dflt) => { const n = Number(x); return x === '' || x == null || isNaN(n) ? dflt : Math.max(lo, Math.min(hi, Math.round(n))); };
+const DRAW_MS = 5000;   // Fair buzz: how long the drawing stays open
 const EARLY_MS = 150;   // small allowance for clocks that differ a little
 
 export async function loadBuzz(db, g) {
   g._buzz = g.r ? (await db.prepare('SELECT sid, at FROM live_buzz WHERE game_id = ? AND n = ? ORDER BY id').bind(g.gameId, g.r.n).all()).results || [] : [];
+  g._picks = g.r && g.r.pickAt ? (await db.prepare('SELECT sid, i FROM live_picks WHERE game_id = ? AND n = ?').bind(g.gameId, g.r.n).all()).results || [] : [];
 }
+async function clearBuzz(db, gameId) { for (const t of ['live_buzz', 'live_picks']) await db.prepare('DELETE FROM ' + t + ' WHERE game_id = ?').bind(gameId).run(); }
+const everyone = (g) => !!(g.settings.all && g.r && !g.r.aloud);   // "Everyone answers" (not for questions asked out loud)
+const classPts = (g) => Object.values(g.pts || {}).reduce((a, b) => a + b, 0);
 const teamOf = (g, sid) => (g.players[sid] || {}).team || '';
 // May this student still answer the question? (on teams, each team gets one try per question)
 function canPlay(g, sid) {
@@ -23,22 +36,38 @@ function canPlay(g, sid) {
   if (g.settings.who === 'teams') return !!p.team && !r.out.some((x) => x.team === p.team);
   return !r.out.some((x) => x.sid === sid);
 }
-const queue = (g) => g.r && !g.r.over ? (g._buzz || []).filter((b) => canPlay(g, b.sid)) : [];
+// The line of students waiting to answer: drawing order first (fair buzz), then by who buzzed first
+function queue(g) {
+  if (!g.r || g.r.over) return [];
+  const rows = (g._buzz || []).filter((b) => canPlay(g, b.sid)), d = g.r.drawn;
+  return d ? d.map((sid) => rows.find((b) => b.sid === sid)).filter(Boolean).concat(rows.filter((b) => !d.includes(b.sid))) : rows;
+}
+// The drawing: a random order where each earlier turn makes the chance smaller (0 turns = 1, 1 turn = 1/3, 2 turns = 1/9 ...)
+function draw(g) {
+  const key = (sid) => -Math.log(1 - Math.random()) * Math.pow(3, (g.turns || {})[sid] || 0);
+  g.r.drawn = queue(g).map((b) => ({ sid: b.sid, k: key(b.sid) })).sort((a, b) => a.k - b.k).map((x) => x.sid);
+  g.r.drawnAt = Date.now();
+  if (everyone(g)) g.r.pickAt = Date.now();
+}
+const waitingDraw = (g) => !!(g.settings.fair && g.r && !g.r.drawn);
 // Whose turn is it, and until when? (worked out from the buzz order, so there is nothing to keep in step)
 function turn(g) {
-  const q = queue(g); if (!q.length) return null;
-  const r = g.r, last = r.out.length ? r.out[r.out.length - 1].at : 0, start = Math.max(q[0].at, last);
+  const q = queue(g), r = g.r;
+  if (everyone(g)) return r.pickAt && !r.over ? { sid: q.length ? q[0].sid : '', deadline: g.settings.answerSec ? r.pickAt + g.settings.answerSec * 1000 : 0 } : null;
+  if (!q.length || waitingDraw(g)) return null;
+  const last = r.out.length ? r.out[r.out.length - 1].at : 0, start = Math.max(q[0].at, last, r.drawnAt || 0);
   return { sid: q[0].sid, start, deadline: g.settings.answerSec && !r.aloud ? start + g.settings.answerSec * 1000 : 0 };
 }
 
 /* ---------- what each screen gets to see (the right answer only after the question is over) ---------- */
 export function buzzView(g, me, isTeacher) {
-  const ids = Object.keys(g.players), here = liveHere(g, ids), st = g.settings, r = g.r, pts = g.pts || {}, tn = turn(g), q = queue(g);
+  const ids = Object.keys(g.players), here = liveHere(g, ids), st = g.settings, r = g.r, pts = g.pts || {}, tn = turn(g), q = queue(g), hidden = st.hide && g.phase !== 'done';
   const name = (sid) => (g.players[sid] || {}).name || 'Student';
-  const teamView = (t) => ({ id: t.id, name: t.name, emoji: t.emoji, score: t.score || 0, members: t.members.map((e) => ({ name: name(e), here: !!here[e], me: e === me })) });
-  const v = { kind: 'buzz', gameId: g.gameId, classId: g.classId, ver: g._ver || 0, nb: (g._buzz || []).length, now: Date.now(), phase: g.phase,
+  const teamView = (t) => ({ id: t.id, name: t.name, emoji: t.emoji, score: hidden && (isTeacher || t.id !== teamOf(g, me)) ? null : t.score || 0, members: t.members.map((e) => ({ name: name(e), here: !!here[e], me: e === me })) });
+  const v = { kind: 'buzz', gameId: g.gameId, classId: g.classId, ver: g._ver || 0, nb: (g._buzz || []).length + (g._picks || []).length, now: Date.now(), phase: g.phase,
     setTitle: g.setTitle, periods: g.periods, settings: st, teams: g.teams.map(teamView), nPlayers: ids.length, total: g.total, shown: g.used || 0, hasSet: g.deck.length > 0,
-    top: ids.map((e) => ({ name: name(e), pts: pts[e] || 0, me: e === me })).filter((x) => x.pts).sort((a, b) => b.pts - a.pts || (a.name < b.name ? -1 : 1)).slice(0, 8) };
+    goal: g.goal || 0, classPts: g.goal ? classPts(g) : 0,
+    top: hidden ? [] : ids.map((e) => ({ name: name(e), pts: pts[e] || 0, me: e === me })).filter((x) => x.pts).sort((a, b) => b.pts - a.pts || (a.name < b.name ? -1 : 1)).slice(0, st.hide ? 3 : 8) };
   if (isTeacher) {
     v.players = ids.map((e) => ({ email: e, name: name(e), period: g.players[e].period, here: !!here[e], team: g.players[e].team || '' }));
     v.stats = ids.filter((e) => (g.stats || {})[e] || g.phase === 'done').map((e) => {
@@ -54,16 +83,20 @@ export function buzzView(g, me, isTeacher) {
     const R = v.r = { n: r.n, aloud: !!r.aloud, openAt: r.openAt, over: !!r.over, winner: r.winner ? name(r.winner) : '',
       winnerTeam: r.winner && st.who === 'teams' ? ((g.teams.find((t) => t.id === teamOf(g, r.winner)) || {}).emoji || '') : '',
       out: r.out.map((x) => ({ name: name(x.sid), picked: x.i, why: x.why })), rest: r.rest.map(name),
-      turn: tn ? { name: name(tn.sid), deadline: tn.deadline, sid: isTeacher ? tn.sid : '', me: tn.sid === me } : null };
+      drawAt: waitingDraw(g) && r.openAt ? r.openAt + DRAW_MS : 0, picking: !!(everyone(g) && r.pickAt && !r.over),
+      turn: tn ? { name: tn.sid ? name(tn.sid) : '', deadline: tn.deadline, sid: isTeacher ? tn.sid : '', me: !!me && tn.sid === me } : null };
+    if (r.res) R.res = r.res;
     if (!r.aloud) {
       R.prompt = r.prompt; R.side = r.side; R.es = r.es; R.vi = r.vi; R.img = r.img;
-      if (tn && (isTeacher || tn.sid === me) || r.over) R.opts = r.opts;
+      if (tn && (isTeacher || tn.sid === me || R.picking) || r.over) R.opts = r.opts;
       if (r.over) { R.right = r.right; R.imgAfter = r.imgAfter; }
     }
-    if (isTeacher) R.next = q.slice(1, 6).map((b) => name(b.sid));
+    const inRoom = ids.filter((e) => here[e]).length;
+    if (isTeacher) { R.next = q.slice(1, 6).map((b) => name(b.sid)); R.nBuzz = q.length; R.nPicked = (g._picks || []).length; R.nHere = Math.max(inRoom, R.nPicked); }
     else if (me) {
       R.mine = { can: canPlay(g, me), rest: r.rest.includes(me), missed: r.out.some((x) => x.sid === me), won: r.winner === me,
-        teamMissed: st.who === 'teams' && r.out.some((x) => x.team === teamOf(g, me)), pos: q.findIndex((b) => b.sid === me) + 1 };
+        teamMissed: st.who === 'teams' && r.out.some((x) => x.team === teamOf(g, me)), pos: waitingDraw(g) ? (q.some((b) => b.sid === me) ? 1 : 0) : q.findIndex((b) => b.sid === me) + 1,
+        pick: ((g._picks || []).find((x) => x.sid === me) || { i: -1 }).i, gain: r.gain ? r.gain[me] || 0 : r.winner === me ? 1 : 0 };
     }
   }
   if (!isTeacher && me && g.players[me]) { v.myTeam = teamOf(g, me); v.myPts = pts[me] || 0; }
@@ -89,20 +122,21 @@ export async function buzzStart(ctx, classId, o) {
     if (new Set(deck.map((c) => lnorm(c.a))).size < 4) fail('Quick Buzz needs at least 4 cards with different answers.');
   }
   const old = await db.prepare('SELECT state FROM live WHERE class_id = ?').bind(cls.id).first();
-  if (old) { try { await db.prepare('DELETE FROM live_buzz WHERE game_id = ?').bind(JSON.parse(old.state).gameId).run(); } catch (e) {} }
+  if (old) { try { await clearBuzz(db, JSON.parse(old.state).gameId); } catch (e) {} }
   const count = num(o.count, 0, 500, 10);
   const g = {
     kind: 'buzz', gameId: newId(), classId: cls.id, setId: set ? set.id : '', setTitle: set ? set.title : 'Quick Buzz', phase: 'lobby', createdAt: nowISO(),
     periods: (o.periods || []).map(String).filter((p) => String(cls.periods || '').split(/[,;]+/).map((x) => x.trim()).includes(p)),
     settings: { who: o.who === 'teams' ? 'teams' : 'solo', teamSize: num(o.teamSize, 2, 10, 4), show: aloudOnly ? 'aloud' : 'screen', answerWith,
-      read: num(o.read, 0, 60, 5), answerSec: num(o.answerSec, 0, 120, 15), rest: o.rest !== false, pics },
+      read: num(o.read, 0, 60, 5), answerSec: num(o.answerSec, 0, 120, 15), rest: o.rest !== false, pics,
+      fair: !!o.fair, all: !!o.all, hide: !!o.hide, classGoal: o.classGoal === 'auto' ? 'auto' : num(o.classGoal, 0, 9999, 0) },
     deck, total: aloudOnly ? 0 : count ? Math.min(count, deck.length) : deck.length,
-    players: {}, teams: [], pts: {}, stats: {}, log: [], r: null
+    players: {}, teams: [], pts: {}, stats: {}, turns: {}, log: [], r: null
   };
   await db.prepare('INSERT INTO live (class_id, tid, ver, state, updated) VALUES (?, ?, 0, ?, ?) ON CONFLICT (class_id) DO UPDATE SET state = excluded.state, ver = live.ver + 1, updated = excluded.updated')
     .bind(cls.id, ctx.user.tid, JSON.stringify(g), nowISO()).run();
   await push(ctx, cls.id);
-  g._here = {}; g._buzz = [];
+  g._here = {}; g._buzz = []; g._picks = [];
   return buzzView(g, '', true);
 }
 // Make the next question. aloud = the teacher says it, so it is not on the screen.
@@ -118,11 +152,12 @@ function newRound(g, aloud) {
     Object.assign(r, { card: c.id, prompt: lnorm(c.p) === '(picture)' ? '' : c.p, es: c.es, vi: c.vi, img: c.img, imgAfter: c.after, side: g.settings.answerWith === 'def' ? 'term' : 'def',
       opts, right: opts.indexOf(right), openAt: Date.now() + g.settings.read * 1000 });
   }
-  g.r = r; g._buzz = [];
+  g.r = r; g._buzz = []; g._picks = [];
 }
 function closeRound(g, winner) {
   const r = g.r; if (r.over) return;
   r.over = true; r.winner = winner || '';
+  r.out.map((x) => x.sid).concat(winner ? [winner] : []).forEach((e) => { g.turns[e] = (g.turns[e] || 0) + 1; });
   if (winner) {
     g.pts[winner] = (g.pts[winner] || 0) + 1; stat(g, winner).r++;
     const t = g.teams.find((x) => x.id === teamOf(g, winner)); if (t) t.score = (t.score || 0) + 1;
@@ -130,6 +165,26 @@ function closeRound(g, winner) {
   } else g.run = null;
   const nm = (sid) => (g.players[sid] || {}).name || '';
   g.log.push({ q: r.aloud ? '(asked out loud)' : r.prompt || '(picture)', a: r.aloud ? '' : r.opts[r.right], by: winner ? nm(winner) : '', miss: r.out.filter((x) => x.why === 'wrong').map((x) => nm(x.sid)) });
+}
+// Everyone answers: score every secret pick at once
+function closeAll(g) {
+  const r = g.r; if (r.over) return;
+  const line = queue(g).map((b) => b.sid), picks = (g._picks || []).filter((x) => g.players[x.sid]), pickOf = Object.fromEntries(picks.map((x) => [x.sid, x.i]));
+  const winner = line.find((e) => pickOf[e] === r.right) || '', nm = (sid) => g.players[sid].name;
+  r.over = true; r.winner = winner; r.gain = {};
+  r.res = { counts: r.opts.map((_, i) => picks.filter((x) => x.i === i).length), right: picks.filter((x) => x.i === r.right).length, total: picks.length };
+  picks.forEach((x) => {
+    const s = stat(g, x.sid);
+    if (x.i === r.right) { s.r++; r.gain[x.sid] = 1 + (x.sid === winner ? 1 : 0); g.pts[x.sid] = (g.pts[x.sid] || 0) + r.gain[x.sid]; } else { s.w++; s.missed.push(r.card); }
+  });
+  // teams: 1 point if at least half of the team here is right (so a bigger team has no advantage), +1 for the turn
+  g.teams.forEach((t) => {
+    const here = liveHere(g, t.members), n = t.members.filter((e) => here[e] || pickOf[e] !== undefined).length, ok = t.members.filter((e) => pickOf[e] === r.right).length;
+    t.score = (t.score || 0) + (ok && ok * 2 >= n ? 1 : 0) + (winner && t.members.includes(winner) ? 1 : 0);
+  });
+  [...new Set([line[0], winner].filter(Boolean))].forEach((e) => { g.turns[e] = (g.turns[e] || 0) + 1; });
+  g.run = winner ? { sid: winner, n: g.run && g.run.sid === winner ? g.run.n + 1 : 1 } : null;
+  g.log.push({ q: r.prompt || '(picture)', a: r.opts[r.right], by: r.res.right + ' of ' + r.res.total + ' students' + (winner ? ' (turn: ' + nm(winner) + ')' : ''), miss: picks.filter((x) => x.i !== r.right).map((x) => nm(x.sid)) });
 }
 const stat = (g, sid) => g.stats[sid] || (g.stats[sid] = { r: 0, w: 0, missed: [] });
 // This student did not get it: 'wrong' counts as a miss, 'time' and 'skip' do not
@@ -152,7 +207,7 @@ async function change(ctx, classId, fn) {   // teacher buttons
 export async function buzzGo(ctx, classId) {   // start (or play again)
   await needOwnClass(ctx, classId);
   const row = await ctx.db.prepare('SELECT state FROM live WHERE class_id = ?').bind(String(classId)).first();
-  if (row) await ctx.db.prepare('DELETE FROM live_buzz WHERE game_id = ?').bind(JSON.parse(row.state).gameId).run();
+  if (row) await clearBuzz(ctx.db, JSON.parse(row.state).gameId);
   return change(ctx, classId, (g) => {
     if (g.phase === 'buzz') return false;
     if (!Object.keys(g.players).length) fail('No students have joined yet.');
@@ -167,7 +222,10 @@ export async function buzzGo(ctx, classId) {   // start (or play again)
       g.teams = g.teams.filter((t) => t.members.length);
     } else { g.teams = []; Object.keys(g.players).forEach((e) => { g.players[e].team = ''; }); }
     g.teams.forEach((t) => { t.score = 0; });
-    Object.assign(g, { phase: 'buzz', startedAt: nowISO(), deck: shuffle(g.deck), used: 0, asked: 0, pts: {}, stats: {}, log: [], run: null, r: null, saved: false });
+    Object.assign(g, { phase: 'buzz', startedAt: nowISO(), deck: shuffle(g.deck), used: 0, asked: 0, pts: {}, stats: {}, turns: {}, log: [], run: null, r: null, saved: false });
+    // automatic class goal: about 6 of every 10 answers right
+    const cg = g.settings.classGoal, people = Object.keys(liveHere(g, Object.keys(g.players))).filter((e) => g._here[e]).length || 1, qs = g.total || 10;
+    g.goal = cg === 'auto' ? Math.max(3, Math.round(0.6 * qs * (g.settings.all && g.settings.show !== 'aloud' ? people : 1))) : cg;
     newRound(g, g.settings.show === 'aloud');
   });
 }
@@ -185,12 +243,16 @@ export const buzzOpen = (ctx, classId, n) => change(ctx, classId, (g) => {   // 
 });
 export const buzzReveal = (ctx, classId, n) => change(ctx, classId, (g) => {
   if (g.phase !== 'buzz' || g.r.n !== Number(n) || g.r.over) return false;
-  closeRound(g, '');
+  if (g.r.pickAt) closeAll(g); else closeRound(g, '');
+});
+export const buzzAll = (ctx, classId, n) => change(ctx, classId, (g) => {   // nobody buzzes: let everyone answer now
+  if (g.phase !== 'buzz' || g.r.n !== Number(n) || g.r.over || g.r.pickAt || !everyone(g) || g.r.openAt > Date.now()) return false;
+  if (waitingDraw(g)) draw(g); else g.r.pickAt = Date.now();
 });
 // what = 'right' | 'wrong' (questions asked out loud) or 'skip' (student is away or passes)
 export const buzzMark = (ctx, classId, n, sid, what) => change(ctx, classId, (g) => {
   const t = g.phase === 'buzz' && g.r.n === Number(n) ? turn(g) : null;
-  if (!t || t.sid !== sid) return false;
+  if (!t || t.sid !== sid || everyone(g)) return false;
   if (what === 'skip') missTurn(g, sid, 'skip');
   else if (!g.r.aloud) return false;
   else if (what === 'right') closeRound(g, sid);
@@ -204,9 +266,19 @@ export async function buzz(ctx, classId, n) {
   const { g } = await mutate(ctx, classId, (g) => { if (g) g._noWrite = true; return g; });   // just read the game
   if (!g || g.kind !== 'buzz') return { none: true };
   const r = g.r;
-  if (g.phase === 'buzz' && r && r.n === n && !r.over && r.openAt && now >= r.openAt - EARLY_MS && canPlay(g, me)) {
+  if (g.phase === 'buzz' && r && r.n === n && !r.over && !r.pickAt && r.openAt && now >= r.openAt - EARLY_MS && canPlay(g, me)) {
     const x = await ctx.db.prepare('INSERT OR IGNORE INTO live_buzz (game_id, n, sid, at) VALUES (?, ?, ?, ?)').bind(g.gameId, n, me, now).run();
-    if (x.meta.changes) await push(ctx, classId);
+    // the line may be ready now: everyone here has buzzed (fair buzz), or the first buzz starts "Everyone answers"
+    const out = x.meta.changes ? await mutate(ctx, classId, (g) => {
+      if (!g || g.phase !== 'buzz' || g.r.n !== n || g.r.over || g.r.pickAt) { if (g) g._noWrite = true; return g; }
+      if (waitingDraw(g)) {
+        const here = liveHere(g, Object.keys(g.players)), left = Object.keys(g.players).filter((e) => here[e] && canPlay(g, e) && !g._buzz.some((b) => b.sid === e));
+        if (left.length) g._noWrite = true; else draw(g);
+      } else if (everyone(g)) g.r.pickAt = Date.now();
+      else g._noWrite = true;
+      return g;
+    }) : null;
+    if (out && out.g) { if (out.g._noWrite) await push(ctx, classId); else await loadBuzz(ctx.db, out.g); return view(out.g, me, false); }
     await loadBuzz(ctx.db, g);
   }
   return view(g, me, false);
@@ -216,22 +288,53 @@ export async function buzzAnswer(ctx, classId, n, i) {
   const { g } = await mutate(ctx, String(classId), (g) => {
     if (!g) return undefined;
     const t = g.kind === 'buzz' && g.phase === 'buzz' && g.r.n === Number(n) ? turn(g) : null;
-    if (!t || t.sid !== me || g.r.aloud || !g.r.opts[Number(i)] || g.r.out.some((x) => x.i === Number(i))) { g._noWrite = true; return g; }
+    if (!t || t.sid !== me || g.r.aloud || everyone(g) || !g.r.opts[Number(i)] || g.r.out.some((x) => x.i === Number(i))) { g._noWrite = true; return g; }
     if (Number(i) === g.r.right) closeRound(g, me); else missTurn(g, me, 'wrong', Number(i));
     return g;
   });
   return g ? view(g, me, false) : { none: true };
 }
+// Everyone answers: my secret pick (the first pick counts)
+export async function buzzPick(ctx, classId, n, i) {
+  const me = student(ctx); classId = String(classId); n = Number(n); i = Number(i);
+  const { g } = await mutate(ctx, classId, (g) => { if (g) g._noWrite = true; return g; });
+  if (!g || g.kind !== 'buzz') return { none: true };
+  const t = g.phase === 'buzz' && g.r.n === n && everyone(g) ? turn(g) : null;
+  if (!t || !g.players[me] || g.r.opts[i] === undefined || (t.deadline && Date.now() > t.deadline + 300)) return view(g, me, false);
+  await ctx.db.prepare('INSERT OR IGNORE INTO live_picks (game_id, n, sid, i) VALUES (?, ?, ?, ?)').bind(g.gameId, n, me, i).run();
+  const out = await mutate(ctx, classId, (g) => {   // everyone here has picked: show the answer
+    if (!g) return undefined;
+    const here = liveHere(g, Object.keys(g.players)), done = g._picks.map((x) => x.sid);
+    if (g.phase === 'buzz' && g.r.n === n && !g.r.over && Object.keys(g.players).every((e) => !here[e] || done.includes(e))) closeAll(g); else g._noWrite = true;
+    return g;
+  });
+  if (!out.g) return { none: true };
+  if (out.g._noWrite) await push(ctx, classId);
+  return view(out.g, me, false);
+}
+async function inClass(ctx, classId) {
+  if (ctx.user && ctx.user.kind === 'teacher') { await needOwnClass(ctx, classId); return true; }
+  if (!await ctx.db.prepare('SELECT 1 FROM members WHERE class_id = ? AND sid = ?').bind(String(classId), student(ctx)).first()) fail('Please join a class first.');
+  return false;
+}
+// Fair buzz: the 5 seconds are over, hold the drawing (any screen may ask; the server checks its own clock)
+export async function buzzDraw(ctx, classId, n) {
+  const teacher = await inClass(ctx, classId);
+  const { g } = await mutate(ctx, String(classId), (g) => {
+    if (!g) return undefined;
+    if (g.kind === 'buzz' && g.phase === 'buzz' && g.r.n === Number(n) && !g.r.over && waitingDraw(g) && g.r.openAt && Date.now() >= g.r.openAt + DRAW_MS) draw(g); else g._noWrite = true;
+    return g;
+  });
+  return g ? view(g, teacher ? '' : ctx.user.sid, teacher) : null;
+}
 // Time is up: any screen in the class may report it; the server checks its own clock
 export async function buzzTimeout(ctx, classId, n) {
-  const teacher = ctx.user && ctx.user.kind === 'teacher';
-  if (teacher) await needOwnClass(ctx, classId);
-  else if (!await ctx.db.prepare('SELECT 1 FROM members WHERE class_id = ? AND sid = ?').bind(String(classId), student(ctx)).first()) fail('Please join a class first.');
+  const teacher = await inClass(ctx, classId);
   const { g } = await mutate(ctx, String(classId), (g) => {
     if (!g) return undefined;
     const t = g.kind === 'buzz' && g.phase === 'buzz' && g.r.n === Number(n) ? turn(g) : null;
     if (!t || !t.deadline || Date.now() < t.deadline) { g._noWrite = true; return g; }
-    missTurn(g, t.sid, 'time');
+    if (everyone(g)) closeAll(g); else missTurn(g, t.sid, 'time');
     return g;
   });
   return g ? view(g, teacher ? '' : ctx.user.sid, teacher) : null;
@@ -251,12 +354,13 @@ export async function saveBuzz(ctx, g) {
     const db = ctx.db, cls = await db.prepare('SELECT * FROM classes WHERE id = ?').bind(g.classId).first(); if (!cls) return;
     const tz = (await db.prepare('SELECT tz FROM teachers WHERE id = ?').bind(cls.tid).first() || {}).tz;
     const times = {}; ((await db.prepare('SELECT sid, COUNT(*) AS c FROM live_buzz WHERE game_id = ? GROUP BY sid').bind(g.gameId).all()).results || []).forEach((x) => { times[x.sid] = x.c; });
-    const rows = [['Student', 'Period', 'Team', 'Right', 'Wrong', 'Times buzzed']];
+    const rows = [['Student', 'Period', 'Team', 'Right', 'Wrong', 'Points', 'Times buzzed']];
     Object.keys(g.players).sort((a, b) => (g.players[a].name < g.players[b].name ? -1 : 1)).forEach((e) => {
       const p = g.players[e], s = g.stats[e] || { r: 0, w: 0 }, t = g.teams.find((x) => x.id === p.team);
-      rows.push([p.name, p.period || '', t ? t.name + ' (' + t.score + ')' : '', s.r, s.w, times[e] || 0]);
+      rows.push([p.name, p.period || '', t ? t.name + ' (' + t.score + ')' : '', s.r, s.w, (g.pts || {})[e] || 0, times[e] || 0]);
     });
     const plain = (s) => String(s).replace(/<\/?(b|u|sup|sub|mark)( class="[ypg]")?>/g, '');
+    if (g.goal) rows.push([], ['Class goal', g.goal, 'Class points', classPts(g)]);
     rows.push([], ['Question', 'Answer', 'Got it right', 'Missed it']);
     g.log.forEach((x) => rows.push([plain(x.q), plain(x.a), x.by || 'nobody', x.miss.join('; ')]));
     // a leading = + - @ would run as a formula in a spreadsheet, so put a ' in front

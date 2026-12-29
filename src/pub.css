@@ -32,3 +32,8 @@ html[data-theme="dark"] .chip.pubc { background: #12324a; color: #b3dcff; }
 .bz-line { font-size: 1.15rem; margin: 6px 0; } .bz-ctl { justify-content: center; }
 .bz-scores { list-style: none; margin: 0 0 10px; padding: 0; } .bz-scores li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 1.15rem; overflow-wrap: anywhere; } .bz-scores li:nth-child(odd) { background: var(--teal-soft); } .bz-scores li.me { outline: 3px solid var(--teal); }
 #bzScreen[hidden], #bzTeams[hidden] { display: none; }
+.bz-goal { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 6px 12px; align-items: center; margin: 10px 0; font-size: 1.05rem; } .live-t .bz-goal { font-size: 1.3rem; }
+.bz-goal .bz-track i { background: var(--teal); transition: width .6s; } .bz-goal.met .bz-track i { background: var(--good); } .bz-goal em { grid-column: 1 / -1; text-align: center; font-style: normal; font-weight: 700; color: var(--good); }
+.bz-n { margin-left: auto; font-size: 1.5rem; }
+.bz-grid.one { grid-template-columns: minmax(0, 1fr); }
+.bz-opts .opt.sel { border-color: var(--teal); background: var(--teal-soft); opacity: 1; }

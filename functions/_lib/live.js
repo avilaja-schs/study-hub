@@ -4,7 +4,7 @@
 // Phones say "I'm here" in the live_seen table (written at most every 8 seconds per phone).
 import { fail, newId, nowISO, localNow, parse, periodsOf, addMiss, shuffle, clip } from './util.js';
 import { buzzView, loadBuzz, saveBuzz, buzzGo, finishBuzz } from './buzz.js';   // Quick Buzz shares the lobby, teams and saving
-export { buzzStart, buzzGo, buzzNext, buzzOpen, buzzReveal, buzzMark, buzz, buzzAnswer, buzzTimeout, buzzImage } from './buzz.js';
+export { buzzStart, buzzGo, buzzNext, buzzOpen, buzzReveal, buzzMark, buzz, buzzAnswer, buzzTimeout, buzzImage, buzzDraw, buzzPick, buzzAll } from './buzz.js';
 
 // Tell every phone and the projector about a change right away (Worker version only; Pages keeps polling)
 export async function push(ctx, classId) {
@@ -41,7 +41,7 @@ export async function getGame(db, classId) {
   if (g.kind === 'buzz') await loadBuzz(db, g);
   return g;
 }
-const clean = (g) => JSON.stringify(g, (k, v) => (k === '_here' || k === '_ver' || k === '_seenAt' || k === '_saveNow' || k === '_buzz') ? undefined : v);
+const clean = (g) => JSON.stringify(g, (k, v) => (k === '_here' || k === '_ver' || k === '_seenAt' || k === '_saveNow' || k === '_buzz' || k === '_picks') ? undefined : v);
 // Change the game safely: read, change, write only if nobody else wrote in between (else try again)
 export async function mutate(ctx, classId, change) {
   for (let i = 0; i < 8; i++) {
