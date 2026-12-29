@@ -94,7 +94,7 @@ rep("if (window.__demoDB) window.__S = S;", "if (/^(localhost|127\\.)/.test(loca
 rep("}, function () { var p = S.lv && S.lv.phase; return p === 'play' ? 2500",
     "}, function () { var p = S.lv && S.lv.phase; if (liveFast()) return 10000; if (p === 'buzz') return 1500; return p === 'play' ? 2500")
 rep("startPoll(function () { return call('liveTeacher', [S.classId]).then(showLiveT); }, function () { return 2000; });",
-    "startPoll(function () { return call('liveTeacher', [S.classId]).then(showLiveT); }, function () { return liveFast() ? 10000 : 2000; });")
+    "startPoll(function () { return call('liveTeacher', [S.classId]).then(showLiveT); }, function () { return liveFast() && !isArc(S.lt) ? 10000 : 2000; });")
 # --- backup button (sidebar) + monthly reminder (dashboard) ---
 rep('data-act="bulkOpen">📥 Bulk import</button>', 'data-act="bulkOpen">📥 Bulk import</button><button class="side-add" data-act="backup">⬇ Download backup</button>')
 rep("<h1 style=\"flex:1\">Teacher dashboard</h1></div>' + pauseBarHTML() +", "<h1 style=\"flex:1\">Teacher dashboard</h1></div>' + pauseBarHTML() + backupNudge() +")
@@ -104,11 +104,11 @@ rep("return { t: c.t, d: c.d, es: c.es || '', vi: c.vi || '', img: img, src: c.s
 rep("return { title: r.title, folders: r.folders.split(',')", "return { title: r.title, tags: r.tags || '', folders: r.folders.split(',')")
 
 # --- Quick Buzz button on the class page ---
-rep("(S.liveOn ? 'Live game is open: show it' : 'Start live game') + '</button>", "(S.liveOn ? 'Live game is open: show it' : 'Start live game') + '</button>' + (S.liveOn ? '' : '<button class=\"btn small\" data-act=\"buzzSetup\">🔔 Quick Buzz</button>') + '")
+rep("(S.liveOn ? 'Live game is open: show it' : 'Start live game') + '</button>", "(S.liveOn ? 'Live game is open: show it' : 'Start live game') + '</button>' + (S.liveOn ? '' : '<button class=\"btn small\" data-act=\"buzzSetup\">🔔 Quick Buzz</button><button class=\"btn small\" data-act=\"arcSetup\">🕹 Arcade games</button>') + '")
 
 # --- add-ons go just before start() ---
 pub = (HERE / 'src' / 'pub.js').read_text()
-helpers = (HERE / 'src' / 'pub-helpers.js').read_text() + '\n' + (HERE / 'src' / 'quickbuzz.js').read_text()
+helpers = (HERE / 'src' / 'pub-helpers.js').read_text() + '\n' + ''.join((HERE / 'src' / f).read_text() + '\n' for f in ['quickbuzz.js', 'kelp-engine.js', 'arcade.js'])
 rep('\nstart();\n', '\n' + pub + '\n' + helpers + '\nstart();\n')
 
 out = HERE / 'public' / 'index.html'

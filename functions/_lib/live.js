@@ -12,6 +12,9 @@ export async function push(ctx, classId) {
   try { await ctx.env.LIVE.get(ctx.env.LIVE.idFromName(String(classId))).fetch('https://hub/push', { method: 'POST' }); } catch (e) { console.log('push: ' + e); }
 }
 
+import { arcView, loadArc, saveArcade, arcGo, arcPoll, finishArc, kickArc } from './arcade.js';   // the three arcade games
+export { arcStart, arcGo, arcDeck, arcSync, arcChest, arcPower, arcTime } from './arcade.js';
+
 const LIVE_SEEN_MS = 25000;   // a phone counts as "here" if it checked in during the last 25 s
 const TEAM_NAMES = [['Sea Otters', '🦦'], ['Orcas', '🐳'], ['Octopuses', '🐙'], ['Sea Stars', '⭐'], ['Crabs', '🦀'], ['Sharks', '🦈'],
   ['Seals', '🦭'], ['Dolphins', '🐬'], ['Pufferfish', '🐡'], ['Shrimp', '🦐'], ['Squid', '🦑'], ['Sea Turtles', '🐢']];
@@ -37,11 +40,12 @@ export async function getGame(db, classId) {
   if (!r) return null;
   const g = parse(r.state, null); if (!g) return null;
   g._ver = r.ver;
+  if (g.kind === 'arcade') { await loadArc(db, g); return g; }
   await loadHere(db, g);
   if (g.kind === 'buzz') await loadBuzz(db, g);
   return g;
 }
-const clean = (g) => JSON.stringify(g, (k, v) => (k === '_here' || k === '_ver' || k === '_seenAt' || k === '_saveNow' || k === '_buzz' || k === '_picks') ? undefined : v);
+const clean = (g) => JSON.stringify(g, (k, v) => (k === '_here' || k === '_ver' || k === '_seenAt' || k === '_saveNow' || k === '_buzz' || k === '_picks' || k === '_rows' || k === '_sys') ? undefined : v);
 // Change the game safely: read, change, write only if nobody else wrote in between (else try again)
 export async function mutate(ctx, classId, change) {
   for (let i = 0; i < 8; i++) {
@@ -49,7 +53,7 @@ export async function mutate(ctx, classId, change) {
     const out = change(g);
     if (!g || out === undefined || out === g && g._noWrite) return { g, out };
     const r = await ctx.db.prepare('UPDATE live SET state = ?, ver = ver + 1, updated = ? WHERE class_id = ? AND ver = ?').bind(clean(g), nowISO(), classId, g._ver).run();
-    if (r.meta.changes) { g._ver++; if (g._saveNow) await (g.kind === 'buzz' ? saveBuzz : saveResults)(ctx, g); await push(ctx, classId); return { g, out }; }
+    if (r.meta.changes) { g._ver++; if (g._saveNow) await (g.kind === 'buzz' ? saveBuzz : g.kind === 'arcade' ? saveArcade : saveResults)(ctx, g); await push(ctx, classId); return { g, out }; }
     await new Promise((res) => setTimeout(res, 30 + Math.random() * 120));
   }
   fail('The game is very busy. Please try again.');
@@ -75,6 +79,7 @@ export const playerOk = (g, member) => !g.periods.length || g.periods.includes(m
 
 export function view(g, me, isTeacher) {
   if (g.kind === 'buzz') return buzzView(g, me, isTeacher);
+  if (g.kind === 'arcade') return arcView(g, me, isTeacher);
   const here = liveHere(g, Object.keys(g.players));
   const v = { gameId: g.gameId, classId: g.classId, phase: g.phase, setTitle: g.setTitle, periods: g.periods, settings: g.settings,
     winner: g.winner || '', startedAt: g.startedAt || '', misses: g.misses || 0, result: g.result || '',
@@ -146,7 +151,7 @@ export async function liveTeacher(ctx, classId) {
 export async function liveOpenPick(ctx, classId) {
   await needOwnClass(ctx, classId);
   const { g } = await mutate(ctx, String(classId), (g) => {
-    if (!g) fail('No live game. Start a new one.');
+    if (!g || g.kind === 'arcade') fail('No live game. Start a new one.');
     const here = liveHere(g, Object.keys(g.players));
     const n = Math.max(2, Math.ceil(Object.keys(g.players).filter((e) => here[e]).length / g.settings.teamSize));
     g.teams = emptyTeams(Math.min(n, TEAM_NAMES.length));
@@ -169,7 +174,7 @@ export async function liveAddTeam(ctx, classId) {
 export async function liveMakeTeams(ctx, classId) {
   await needOwnClass(ctx, classId);
   const { g } = await mutate(ctx, String(classId), (g) => {
-    if (!g) fail('No live game. Start a new one.');
+    if (!g || g.kind === 'arcade') fail('No live game. Start a new one.');
     const here = liveHere(g, Object.keys(g.players));
     const ids = shuffle(Object.keys(g.players).filter((e) => here[e]));
     if (!ids.length) fail('No students have joined yet.');
@@ -190,6 +195,7 @@ export async function liveGo(ctx, classId) {
   await needOwnClass(ctx, classId);
   const now = await getGame(ctx.db, String(classId));
   if (now && now.kind === 'buzz') return buzzGo(ctx, classId);
+  if (now && now.kind === 'arcade') return arcGo(ctx, classId);
   const { g } = await mutate(ctx, String(classId), (g) => {
     if (!g || !g.teams.length) fail('Make teams first.');
     if (g.phase === 'pick') {
@@ -214,6 +220,7 @@ export async function liveEnd(ctx, classId, close) {
   const { g } = await mutate(ctx, String(classId), (g) => {
     if (!g) return undefined;
     if (g.kind === 'buzz') finishBuzz(g);
+    if (g.kind === 'arcade') { finishArc(g, 'stopped'); return g; }
     if (g.phase === 'play') { g.phase = 'done'; if (g.settings.mode === 'altruism' && !g.result) g.result = 'stopped'; markSave(g); }
     return g;
   });
@@ -221,6 +228,8 @@ export async function liveEnd(ctx, classId, close) {
 }
 export async function liveKick(ctx, classId, who) {
   await needOwnClass(ctx, classId);
+  const now = await getGame(ctx.db, String(classId));
+  if (now && now.kind === 'arcade') return kickArc(ctx, now, who);
   const { g } = await mutate(ctx, String(classId), (g) => {
     if (!g) return undefined;
     if (!g.players[who]) { g._noWrite = true; return g; }
@@ -294,6 +303,7 @@ export async function livePoll(ctx) {
   let g = await getGame(ctx.db, f.classId);
   if (!g) return { none: true };
   if (!playerOk(g, f.member)) return { none: true, otherPeriod: true, periods: g.periods };
+  if (g.kind === 'arcade') return arcPoll(ctx, g, f.member);
   // "I'm here" (written at most every 8 seconds)
   const last = (g._seenAt || {})[me] || 0;
   if (Date.now() - last > 8000) await ctx.db.prepare('INSERT INTO live_seen (game_id, sid, at) VALUES (?, ?, ?) ON CONFLICT (game_id, sid) DO UPDATE SET at = excluded.at').bind(g.gameId, me, Date.now()).run();

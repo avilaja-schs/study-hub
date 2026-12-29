@@ -33,4 +33,5 @@ Paid plan ($5/month) if it ever grows past that.
 ## Source files
 - `src/Index.html` = the page (newest source; the copy in avilaja-schs.github.io/study-hub is the older Apps Script version)
 - `src/quickbuzz.js` + `functions/_lib/buzz.js` = Quick Buzz (screens + rules)
+- `src/arcade.js`, `src/kelp-engine.js` + `functions/_lib/arcade.js` = the three arcade games (test-kelp.js checks the balance)
 - `python3 build.py` makes `public/index.html`. `sh run-test.sh` builds and runs all tests (needs `.dev.vars` with DEV_LOGIN=1, LIBRARY_ON=1, ADMIN_EMAILS=admin@example.org).

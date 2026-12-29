@@ -31,6 +31,8 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS live (class_id TEXT PRIMARY KEY, tid TEXT, ver INTEGER DEFAULT 0, state TEXT, updated TEXT)`,
   // Quick Buzz: one row per buzz; the row number (id) is the order students buzzed in
   `CREATE TABLE IF NOT EXISTS live_buzz (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT, n INTEGER, sid TEXT, at INTEGER, UNIQUE (game_id, n, sid))`,
+  // Arcade games: one row per student (and '#0'.. = the submarine's systems in Escape the Deep)
+  `CREATE TABLE IF NOT EXISTS arcade (game_id TEXT, sid TEXT, name TEXT, period TEXT, score INTEGER, r INTEGER, w INTEGER, help INTEGER, last INTEGER, data TEXT, at INTEGER, PRIMARY KEY (game_id, sid))`,
   // Quick Buzz "Everyone answers": each student's secret pick (i = which choice)
   `CREATE TABLE IF NOT EXISTS live_picks (game_id TEXT, n INTEGER, sid TEXT, i INTEGER, PRIMARY KEY (game_id, n, sid))`,
   `CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)`
