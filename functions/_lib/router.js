@@ -9,13 +9,13 @@ const PUBLIC = new Set(['login', 'devLogin', 'logout', 'boot', 'previewClass', '
   'joinClass', 'setPeriod', 'saveClass', 'setClassHidden', 'setClassArchived', 'deleteClass', 'newClassCode', 'removeMember', 'setAssigned',
   'setAssignHidden', 'setAssignDates', 'setPause', 'endPause', 'setAutoReports', 'classReport', 'snapshotNow', 'getSnapshot', 'addFolder', 'addTag',
   'moveSetFolder', 'renameFolder', 'saveSet', 'duplicateSet', 'setSetArchived', 'deleteSet', 'saveImage', 'importSets', 'searchPublic', 'reportSet',
-  'adminData', 'adminSetBlocked', 'adminReportDone', 'exportPart', 'markBackup', 'myTools', 'saveMyTools',
+  'adminData', 'adminSetBlocked', 'adminReportDone', 'exportPart', 'markBackup', 'myTools', 'saveMyTools', 'linkList', 'linkMake', 'linkUpdate', 'linkDelete', 'gpGet', 'gpSave',
   'liveStart', 'liveTeacher', 'liveOpenPick', 'liveAddTeam', 'livePick', 'liveMakeTeams', 'liveGo', 'liveEnd', 'liveKick', 'livePoll', 'liveAnswer',
   'buzzStart', 'buzzGo', 'buzzNext', 'buzzOpen', 'buzzReveal', 'buzzMark', 'buzz', 'buzzAnswer', 'buzzTimeout', 'buzzImage', 'buzzDraw', 'buzzPick', 'buzzAll', 'buzzReplay',
   'arcStart', 'arcGo', 'arcDeck', 'arcSync', 'arcChest', 'arcPower', 'arcTime']);
 
 let ready = false;   // tables are created once per server start
-async function setup(db) {
+export async function setup(db) {
   if (ready) return;
   await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
   for (const sql of MIGRATIONS) { try { await db.prepare(sql).run(); } catch (e) { /* already done */ } }

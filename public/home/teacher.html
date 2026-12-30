@@ -8,42 +8,91 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  /* Mr. Avila's private teacher page. The links are NOT in this file: the server sends
-     them only after Google sign-in, and only to the emails in ADMIN_EMAILS (wrangler.jsonc). */
+  /* Mr. Avila's private teacher page. Nothing private is in this file: the server sends the links,
+     short links and dates only after Google sign-in, and only to ADMIN_EMAILS (wrangler.jsonc). */
   :root { --bg: #f3f7f6; --ink: #10303b; --muted: #557481; --line: #d3e1e4; --accent: #0a7584; --gold: #f5c518; --bad: #b3261e; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: Lexend, Verdana, sans-serif; }
   a { color: var(--accent); }
-  a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .hidden { display: none !important; }
   header { background: #10303b; color: #fff; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 28px; }
-  @media (max-width: 600px) { .wrap { padding: 0 16px; } }
-  header .wrap { padding-top: 14px; padding-bottom: 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px; }
+  @media (max-width: 600px) { .wrap { padding: 0 14px; } }
+  header .wrap { padding-top: 12px; padding-bottom: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
   .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 21px; display: flex; gap: 10px; align-items: center; }
   .who { font-size: 15px; color: #b9d3da; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  main.wrap { padding-top: 36px; padding-bottom: 56px; }
-  h1 { margin: 0 0 6px; font-size: 34px; }
+  main.wrap { padding-top: 28px; padding-bottom: 56px; }
+  h1 { margin: 0 0 4px; font-size: 32px; }
+  h2 { margin: 0; font-size: 23px; }
   .muted { color: var(--muted); }
-  .panel { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 26px; margin-top: 22px; }
-  .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 22px; }
-  .tool { text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
-  .tool:hover { border-color: var(--accent); }
-  .tool strong { font-size: 22px; }
-  .tool .open { margin-top: auto; font-weight: 700; color: var(--accent); }
-  .tool.missing { border-style: dashed; cursor: pointer; }
-  .tool.missing .open { color: #8a5a00; }
-  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 46px; background: var(--accent); color: #fff; cursor: pointer; }
-  .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); }
-  .btn.small { padding: 8px 12px; min-height: 40px; font-size: 15px; }
-  .btn.danger { color: var(--bad); }
+  .panel { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 22px; margin-top: 20px; }
+  .panel-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .edit-row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  @media (max-width: 700px) { .edit-row { grid-template-columns: 1fr; } }
-  input { font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; width: 100%; min-height: 46px; }
-  .msg { margin-top: 12px; min-height: 1.4em; }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 46px; background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); }
+  .btn.small { padding: 7px 11px; min-height: 40px; font-size: 15px; }
+  .btn.danger { color: var(--bad); }
+  .btn.sure { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  input, select { font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; min-height: 46px; background: #fff; color: var(--ink); }
+  input[type=checkbox] { width: 24px; height: 24px; min-height: 0; accent-color: var(--accent); }
+  .msg { margin-top: 10px; min-height: 1.3em; }
   .msg.bad { color: var(--bad); font-weight: 700; }
-  .tip { background: #fffbe6; border: 2px solid var(--gold); border-radius: 14px; padding: 14px 16px; margin-top: 22px; font-size: 15px; line-height: 1.5; }
-  .hidden { display: none !important; }
+  .tip { background: #fffbe6; border: 2px solid var(--gold); border-radius: 14px; padding: 12px 16px; margin-top: 16px; font-size: 15px; line-height: 1.5; }
+
+  /* top: hello + countdown */
+  .top { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; justify-content: space-between; }
+  .gp { background: #10303b; color: #fff; border-radius: 18px; padding: 16px 18px; min-width: 300px; flex: 0 1 420px; }
+  .gp-title { font-weight: 700; color: #b9d3da; }
+  .gp-time { display: flex; gap: 8px; margin: 8px 0; }
+  .gp-box { flex: 1; background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 4px; text-align: center; }
+  .gp-box b { display: block; font-size: 34px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .gp-box span { font-size: 13px; color: #b9d3da; }
+  .gp .row { justify-content: space-between; font-size: 14px; color: #b9d3da; }
+  .gp .btn.ghost { background: transparent; color: #fff; border-color: #557481; }
+  .gp-edit-row { display: grid; grid-template-columns: 1fr 230px auto; gap: 8px; margin-bottom: 8px; }
+  @media (max-width: 640px) { .gp-edit-row { grid-template-columns: 1fr; } }
+
+  /* short links */
+  .mk { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 860px) { .mk { grid-template-columns: 1fr 1fr; } .mk .url { grid-column: 1 / -1; } }
+  @media (max-width: 480px) { .mk { grid-template-columns: 1fr; } }
+  .mk label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .mk input { width: 100%; }
+  .keep { display: flex; gap: 10px; align-items: center; font-size: 16px; margin-top: 12px; cursor: pointer; }
+  .sl-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+  .sl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .sl .w { font-weight: 700; font-size: 19px; min-width: 170px; }
+  .sl .u { flex: 1 1 200px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .sl .meta { font-size: 14px; color: var(--muted); }
+  .sl .tag { background: #dff1f3; color: var(--accent); font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+  .sl .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font: inherit; font-size: 15px; border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; min-height: 40px; cursor: pointer; color: var(--ink); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+  /* big projector view */
+  .big { position: fixed; inset: 0; background: #fff; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; text-align: center; }
+  .big .bw { font-family: Verdana, sans-serif; font-weight: 700; color: #10303b; font-size: min(11vw, 22vh); line-height: 1.1; overflow-wrap: anywhere; }
+  .big .bw small { display: block; font-size: .42em; color: #557481; font-weight: 400; }
+  .big .bu { color: #557481; font-size: 18px; max-width: 90vw; overflow-wrap: anywhere; }
+
+  /* my links */
+  .links-search { width: 100%; max-width: 420px; }
+  .group { margin-top: 18px; }
+  .group h3 { margin: 0 0 8px; font-size: 17px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+  .lk { display: flex; align-items: center; min-height: 52px; text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 8px 14px; font-weight: 500; }
+  .lk:hover { border-color: var(--accent); }
+  .group.mine .lk { background: #fffbe6; border-color: var(--gold); font-weight: 700; font-size: 18px; min-height: 64px; }
+  .eg { border: 2px dashed var(--line); border-radius: 14px; padding: 12px; margin-top: 12px; }
+  .eg-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .eg-head input { flex: 1 1 220px; font-weight: 700; }
+  .er { display: grid; grid-template-columns: 1fr 2fr auto auto auto; gap: 6px; margin-bottom: 6px; }
+  @media (max-width: 700px) { .er { grid-template-columns: 1fr 1fr; } .er .e-url { grid-column: 1 / -1; order: -1; } }
+  .er input { width: 100%; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #10303b; color: #fff; padding: 12px 20px; border-radius: 12px; z-index: 60; font-weight: 500; }
 </style>
 </head>
 <body>
@@ -73,25 +122,83 @@
   </section>
 
   <!-- 2. Signed in -->
-  <section id="tools" class="hidden">
-    <div class="row" style="justify-content:space-between">
-      <div><h1 id="hello">My classroom tools</h1><p class="muted" style="margin:0">Only you can see this page.</p></div>
-      <button class="btn ghost" id="editBtn" type="button">✎ Edit my links</button>
-    </div>
-    <div class="tools" id="toolList"></div>
-    <div class="tip">Class Picker and Classroom Screen open only when this browser is signed in to Google as <b>avilaja@esuhsd.org</b>, because they're set to “Only myself.” If Google says you need access, switch Google accounts (your picture, top right in Google).</div>
-  </section>
-
-  <!-- 3. Editing links -->
-  <section id="editor" class="hidden">
-    <h1>Edit my links</h1>
-    <p class="muted">Paste the address from the top of each tool's page. Links must start with https://.<br>Leave <b>Classroom Screen</b> blank to use the Class Picker link + <code>?page=screen</code>.</p>
-    <div class="panel">
-      <div id="editRows"></div>
-      <div class="row" style="margin-top:14px">
-        <button class="btn ghost small" id="addRow" type="button">＋ Add a link</button>
+  <section id="home" class="hidden">
+    <div class="top">
+      <div><h1 id="hello">Hi!</h1><p class="muted" style="margin:0">Only you can see this page.</p></div>
+      <!-- grading-period countdown (same one students see on avilasci.org) -->
+      <div class="gp" id="gp">
+        <div class="gp-title" id="gpTitle">No grading period dates</div>
+        <div class="gp-time" id="gpTime">
+          <div class="gp-box"><b id="gpD">0</b><span>days</span></div>
+          <div class="gp-box"><b id="gpH">0</b><span>hours</span></div>
+          <div class="gp-box"><b id="gpM">0</b><span>minutes</span></div>
+        </div>
+        <div class="row"><span id="gpDate"></span><button class="btn ghost small" id="gpEditBtn" type="button">✎ Change dates</button></div>
       </div>
-      <div class="row" style="margin-top:20px">
+    </div>
+
+    <!-- grading-period editor -->
+    <div class="panel hidden" id="gpEditor">
+      <div class="panel-head"><h2>Grading period dates</h2></div>
+      <p class="muted" style="margin-top:0">The countdown shows the next date that hasn't passed yet. Times are Pacific time.</p>
+      <div id="gpRows"></div>
+      <div class="row" style="margin-top:8px"><button class="btn ghost small" id="gpAdd" type="button">＋ Add a grading period</button></div>
+      <label class="keep"><input type="checkbox" id="gpShow"> Show the countdown on the avilasci.org home page</label>
+      <div class="row" style="margin-top:16px"><button class="btn" id="gpSave" type="button">💾 Save dates</button><button class="btn ghost" id="gpCancel" type="button">Cancel</button></div>
+      <p class="msg" id="gpMsg" role="status"></p>
+    </div>
+
+    <!-- short links -->
+    <div class="panel" id="slPanel">
+      <div class="panel-head">
+        <h2>Short links <span class="muted" style="font-size:16px;font-weight:400">avilasci.org/<i>word</i></span></h2>
+        <button class="btn ghost" id="permBtn" type="button">📌 Permanent links</button>
+      </div>
+      <div class="mk">
+        <label class="url">Link to shorten<input id="slUrl" type="url" placeholder="Paste a link: https://…" autocomplete="off"></label>
+        <label>Word (optional)<input id="slWord" placeholder="random word" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <label>Tag (optional)<input id="slTag" list="tagList" placeholder="Bio, Marine Bio…" autocomplete="off"></label>
+        <button class="btn" id="slMake" type="button" style="min-height:48px">Make link</button>
+      </div>
+      <datalist id="tagList"></datalist>
+      <label class="keep"><input type="checkbox" id="slForever"> Keep it forever (otherwise it is deleted after 24 hours)</label>
+      <p class="msg" id="slMsg" role="status"></p>
+      <div id="slToday"></div>
+    </div>
+
+    <!-- permanent links (opens from the 📌 button) -->
+    <div class="panel hidden" id="permPanel">
+      <div class="panel-head">
+        <h2>📌 Permanent links</h2>
+        <button class="btn ghost" id="permBack" type="button">← Back</button>
+      </div>
+      <div class="row">
+        <input id="permQ" type="search" placeholder="Search words, links or tags" style="flex:1 1 260px">
+      </div>
+      <div class="chips" id="permTags" style="margin-top:10px" role="group" aria-label="Show tag"></div>
+      <ul class="sl-list" id="permList"></ul>
+    </div>
+
+    <!-- my links -->
+    <div class="panel" id="linksPanel">
+      <div class="panel-head">
+        <h2>My links</h2>
+        <div class="row">
+          <input class="links-search" id="lq" type="search" placeholder="Search my links">
+          <button class="btn ghost" id="editBtn" type="button">✎ Edit my links</button>
+        </div>
+      </div>
+      <div id="groups"></div>
+      <div class="tip">Group maker and Classroom Screen open only when this browser is signed in to Google as <b>avilaja@esuhsd.org</b>, because they're set to “Only myself.” If Google says you need access, switch Google accounts (your picture, top right in Google).</div>
+    </div>
+
+    <!-- editing my links -->
+    <div class="panel hidden" id="editor">
+      <div class="panel-head"><h2>Edit my links</h2></div>
+      <p class="muted" style="margin-top:0">Change names and links, move them with ↑ ↓, or add groups. Links start with https://.</p>
+      <div id="editGroups"></div>
+      <div class="row" style="margin-top:14px"><button class="btn ghost small" id="addGroup" type="button">＋ Add a group</button></div>
+      <div class="row" style="margin-top:18px">
         <button class="btn" id="saveBtn" type="button">💾 Save</button>
         <button class="btn ghost" id="cancelBtn" type="button">Cancel</button>
       </div>
@@ -100,13 +207,27 @@
   </section>
 </main>
 
+<!-- big projector view of one short link -->
+<div class="big hidden" id="big" role="dialog" aria-modal="true" aria-label="Short link, big">
+  <div class="bw" id="bigWord"></div>
+  <div class="bu" id="bigUrl"></div>
+  <div class="row" style="justify-content:center">
+    <button class="btn" id="bigCopy" type="button">📋 Copy</button>
+    <button class="btn ghost" id="bigFull" type="button">⛶ Full screen</button>
+    <button class="btn ghost" id="bigClose" type="button">✕ Close (Esc)</button>
+  </div>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
 <script>
 var KEY = 'avs-teacher-token';
+var SITE = 'avilasci.org';
 var token = '';
 try { token = localStorage.getItem(KEY) || ''; } catch (e) {}
-var data = null;   // { name, email, tools: [{name, url, note}] }
+var me = null, groups = [], links = [], tags = [], gp = { show: true, periods: [] }, permTag = '';
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var fold = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
 
 // Talk to the server: POST /api/<name> {args} → {ok, v} or {ok:false, error}
 function call(fn, args) {
@@ -114,65 +235,226 @@ function call(fn, args) {
     .then(function (r) { return r.json(); })
     .then(function (j) { if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j.v; });
 }
-function show(id) { ['signin', 'tools', 'editor'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
-
-// Classroom Screen with no link of its own = Class Picker link + ?page=screen
-function linkFor(t, tools) {
-  if (t.url) return t.url;
-  if (/classroom screen/i.test(t.name)) {
-    var cp = tools.filter(function (x) { return /class picker/i.test(x.name) && x.url; })[0];
-    if (cp) return cp.url.replace(/[?#].*$/, '') + '?page=screen';
-  }
-  return '';
+function toast(t) { var el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.add('hidden'); }, 2200); }
+function msg(id, text, bad) { $(id).textContent = text || ''; $(id).className = 'msg' + (bad ? ' bad' : ''); }
+function copy(text) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('Copied ' + text); }, function () {
+    var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast('Copied ' + text); } catch (e) { toast('Could not copy. Select it and press Ctrl+C.'); }
+    t.remove();
+  });
+}
+// Two taps to delete: first tap turns the button red ("Sure?"), second tap within 4 s does it.
+function sure(btn, go) {
+  if (btn.dataset.sure) { go(); return; }
+  btn.dataset.sure = '1'; var old = btn.textContent; btn.textContent = 'Sure?'; btn.classList.add('sure');
+  setTimeout(function () { delete btn.dataset.sure; btn.textContent = old; btn.classList.remove('sure'); }, 4000);
 }
 
-function renderTools() {
-  $('hello').textContent = 'Hi, ' + (data.name || 'Mr. Avila').split(' ')[0] + '!';
-  $('who').innerHTML = esc(data.email) + ' <button class="btn ghost small" id="outBtn" type="button">Sign out</button>';
-  $('outBtn').onclick = signOut;
-  $('toolList').innerHTML = data.tools.map(function (t, i) {
-    var url = linkFor(t, data.tools);
-    if (!url) return '<button type="button" class="tool missing" data-edit="1" style="font:inherit;text-align:left"><strong>' + esc(t.name) + '</strong>' +
-      (t.note ? '<span class="muted">' + esc(t.note) + '</span>' : '') + '<span class="open">＋ Add the link</span></button>';
-    return '<a class="tool" href="' + esc(url) + '" target="_blank" rel="noopener"><strong>' + esc(t.name) + '</strong>' +
-      (t.note ? '<span class="muted">' + esc(t.note) + '</span>' : '') + '<span class="open">Open ↗</span></a>';
+/* ================= grading-period countdown ================= */
+function showGP() {
+  var now = Date.now();
+  var next = (gp.periods || []).filter(function (p) { return Date.parse(p.at) > now; })[0];
+  $('gpTime').classList.toggle('hidden', !next);
+  if (!next) { $('gpTitle').textContent = 'No grading period dates coming up'; $('gpDate').textContent = ''; return; }
+  var left = Date.parse(next.at) - now;
+  $('gpTitle').textContent = next.name + ' ends in' + (gp.show ? '' : ' (hidden on the home page)');
+  $('gpD').textContent = Math.floor(left / 864e5);
+  $('gpH').textContent = Math.floor(left / 36e5) % 24;
+  $('gpM').textContent = Math.floor(left / 6e4) % 60;
+  $('gpDate').textContent = new Date(next.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
+}
+setInterval(function () { if (me) showGP(); }, 15000);
+// "2027-02-12T23:59" typed on this computer → exact time. (The countdown is in Pacific time; this page is used in San Jose.)
+function gpRow(p) {
+  return '<div class="gp-edit-row"><input class="g-name" aria-label="Name" value="' + esc(p.name) + '" placeholder="Grading Period 4">' +
+    '<input class="g-when" type="datetime-local" aria-label="Ends" value="' + esc(p.local || '') + '">' +
+    '<button class="btn ghost small danger g-del" type="button">✕ Remove</button></div>';
+}
+$('gpEditBtn').onclick = function () {
+  $('gpRows').innerHTML = gp.periods.map(gpRow).join('');
+  $('gpShow').checked = !!gp.show; msg('gpMsg');
+  $('gpEditor').classList.remove('hidden'); $('gpEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('gpRows').addEventListener('click', function (e) { if (e.target.classList.contains('g-del')) e.target.closest('.gp-edit-row').remove(); });
+$('gpAdd').onclick = function () { $('gpRows').insertAdjacentHTML('beforeend', gpRow({ name: 'Grading Period ' + ($('gpRows').children.length + 1), local: '' })); };
+$('gpCancel').onclick = function () { $('gpEditor').classList.add('hidden'); };
+$('gpSave').onclick = function () {
+  var bad = false;
+  var periods = Array.prototype.map.call(document.querySelectorAll('.gp-edit-row'), function (r) {
+    var local = r.querySelector('.g-when').value, d = new Date(local);
+    if (!local || isNaN(d)) bad = true;
+    return { name: r.querySelector('.g-name').value, local: local, at: isNaN(d) ? '' : d.toISOString() };
+  });
+  if (bad) { msg('gpMsg', 'Every grading period needs a date and time.', true); return; }
+  msg('gpMsg', 'Saving…');
+  call('gpSave', [{ show: $('gpShow').checked, periods: periods }]).then(function (v) { gp = v; showGP(); $('gpEditor').classList.add('hidden'); toast('Dates saved'); })
+    .catch(function (e) { msg('gpMsg', e.message, true); });
+};
+
+/* ================= short links ================= */
+function timeLeft(exp) {
+  var m = Math.max(0, Math.round((Date.parse(exp) - Date.now()) / 6e4));
+  return m >= 60 ? 'deleted in ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : 'deleted in ' + m + ' min';
+}
+function slItem(l) {
+  return '<li class="sl" data-w="' + esc(l.word) + '"><span class="w">' + SITE + '/' + esc(l.word) + '</span>' +
+    (l.tag ? '<span class="tag">' + esc(l.tag) + '</span>' : '') +
+    '<span class="u">' + esc(l.url) + '</span>' +
+    '<span class="meta">' + (l.expires ? timeLeft(l.expires) : '📌 forever') + ' · ' + (l.hits || 0) + ' visits</span>' +
+    '<span class="acts"><button class="btn small" data-a="big" type="button">Show big</button>' +
+    '<button class="btn ghost small" data-a="copy" type="button">📋 Copy</button>' +
+    (l.expires ? '<button class="btn ghost small" data-a="keep" type="button">📌 Keep forever</button>'
+               : '<button class="btn ghost small" data-a="tag" type="button">🏷 Tag</button><button class="btn ghost small" data-a="unkeep" type="button">⏱ Make 24 h</button>') +
+    '<button class="btn ghost small danger" data-a="del" type="button">✕ Delete</button></span></li>';
+}
+function renderLinks() {
+  $('tagList').innerHTML = tags.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+  var temp = links.filter(function (l) { return l.expires; });
+  var perm = links.filter(function (l) { return !l.expires; });
+  $('permBtn').textContent = '📌 Permanent links (' + perm.length + ')';
+  $('slToday').innerHTML = temp.length ? '<h3 style="margin:16px 0 0;font-size:17px">Today’s links (deleted after 24 hours)</h3><ul class="sl-list">' + temp.map(slItem).join('') + '</ul>' : '';
+  // permanent list: tag chips + search
+  var used = [];
+  perm.forEach(function (l) { if (l.tag && used.indexOf(l.tag) < 0) used.push(l.tag); });
+  if (permTag && used.indexOf(permTag) < 0) permTag = '';
+  $('permTags').innerHTML = ['' ].concat(used.sort()).map(function (t) {
+    return '<button type="button" class="chip" data-tag="' + esc(t) + '" aria-pressed="' + (t === permTag) + '">' + (t ? esc(t) : 'All') + '</button>';
   }).join('');
-  document.querySelectorAll('[data-edit]').forEach(function (b) { b.onclick = startEdit; });
-  show('tools');
+  var q = fold($('permQ').value.trim());
+  var shown = perm.filter(function (l) { return (!permTag || l.tag === permTag) && (!q || fold(l.word + ' ' + l.url + ' ' + l.tag).indexOf(q) >= 0); });
+  $('permList').innerHTML = shown.length ? shown.map(slItem).join('') : '<li class="muted">' + (perm.length ? 'No permanent links match.' : 'No permanent links yet. Tick “Keep it forever” when you make one, or press 📌 on a link.') + '</li>';
 }
+function loadLinks() { return call('linkList').then(function (v) { links = v.links; tags = v.tags; renderLinks(); }); }
+setInterval(function () { if (me && links.some(function (l) { return l.expires; })) renderLinks(); }, 60000);
 
-// ---- editing ----
-function rowHTML(t) {
-  return '<div class="edit-row"><input class="e-name" aria-label="Name" placeholder="Name" value="' + esc(t.name) + '">' +
-    '<input class="e-url" aria-label="Link" placeholder="https://…" value="' + esc(t.url) + '">' +
-    '<button class="btn ghost small danger e-del" type="button" aria-label="Remove ' + esc(t.name || 'this link') + '">✕ Remove</button>' +
-    '<input class="e-note hidden" value="' + esc(t.note || '') + '"></div>';
+$('slMake').onclick = function () {
+  var url = $('slUrl').value.trim();
+  if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+  msg('slMsg', 'Making…'); $('slMake').disabled = true;
+  call('linkMake', [url, $('slWord').value.trim(), $('slTag').value.trim(), $('slForever').checked]).then(function (l) {
+    msg('slMsg'); $('slUrl').value = ''; $('slWord').value = '';
+    return loadLinks().then(function () { showBig(l); });
+  }).catch(function (e) { msg('slMsg', e.message, true); }).then(function () { $('slMake').disabled = false; });
+};
+$('slUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('slMake').click(); });
+$('slWord').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('slMake').click(); });
+$('slWord').addEventListener('input', function () { this.value = this.value.toLowerCase().replace(/\s+/g, '-'); });
+
+function onLinkClick(e) {
+  var b = e.target.closest('button[data-a]'); if (!b) return;
+  var w = b.closest('.sl').dataset.w, l = links.filter(function (x) { return x.word === w; })[0]; if (!l) return;
+  var a = b.dataset.a, done = function (v) { links = v.links; tags = v.tags; renderLinks(); };
+  var fail = function (er) { toast(er.message); };
+  if (a === 'big') showBig(l);
+  else if (a === 'copy') copy('https://' + SITE + '/' + l.word);
+  else if (a === 'keep') call('linkUpdate', [w, { forever: true }]).then(function (v) { done(v); toast(SITE + '/' + w + ' is kept forever'); }, fail);
+  else if (a === 'unkeep') call('linkUpdate', [w, { forever: false }]).then(function (v) { done(v); toast(SITE + '/' + w + ' will be deleted in 24 hours'); }, fail);
+  else if (a === 'del') sure(b, function () { call('linkDelete', [w]).then(function (v) { done(v); toast('Deleted ' + SITE + '/' + w); }, fail); });
+  else if (a === 'tag') {
+    // small inline tag picker instead of a pop-up
+    var li = b.closest('.sl');
+    if (li.querySelector('.tagEdit')) return;
+    li.insertAdjacentHTML('beforeend', '<span class="row tagEdit" style="flex-basis:100%"><input list="tagList" value="' + esc(l.tag) + '" aria-label="Tag" placeholder="Tag (blank = none)"><button class="btn small" type="button" data-a="tagSave">Save tag</button></span>');
+    li.querySelector('.tagEdit input').focus();
+  } else if (a === 'tagSave') {
+    call('linkUpdate', [w, { tag: b.closest('.sl').querySelector('.tagEdit input').value.trim() }]).then(done, fail);
+  }
+}
+$('slToday').addEventListener('click', onLinkClick);
+$('permList').addEventListener('click', onLinkClick);
+$('permBtn').onclick = function () { $('slPanel').classList.add('hidden'); $('linksPanel').classList.add('hidden'); $('editor').classList.add('hidden'); $('permPanel').classList.remove('hidden'); renderLinks(); $('permQ').focus(); };
+$('permBack').onclick = function () { $('permPanel').classList.add('hidden'); $('slPanel').classList.remove('hidden'); $('linksPanel').classList.remove('hidden'); };
+$('permQ').addEventListener('input', renderLinks);
+$('permTags').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) { permTag = c.dataset.tag; renderLinks(); } });
+
+// ---- big projector view ----
+var bigNow = null;
+function showBig(l) {
+  bigNow = l;
+  $('bigWord').innerHTML = '<small>' + SITE + '/</small>' + esc(l.word);
+  $('bigUrl').textContent = l.url;
+  $('big').classList.remove('hidden'); $('bigClose').focus();
+}
+function closeBig() { $('big').classList.add('hidden'); if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); }
+$('bigClose').onclick = closeBig;
+$('bigCopy').onclick = function () { if (bigNow) copy('https://' + SITE + '/' + bigNow.word); };
+$('bigFull').onclick = function () { var el = $('big'); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(function () { toast('Press F11 (or the full-screen key) for full screen.'); }); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('big').classList.contains('hidden')) closeBig(); });
+
+/* ================= my links ================= */
+function renderGroups() {
+  var q = fold($('lq').value.trim());
+  var html = groups.map(function (g, gi) {
+    var ls = g.links.filter(function (l) { return l.url && (!q || fold(l.name + ' ' + g.title).indexOf(q) >= 0); });
+    if (!ls.length) return '';
+    return '<div class="group' + (gi === 0 ? ' mine' : '') + '"><h3>' + esc(g.title) + '</h3><div class="lgrid">' +
+      ls.map(function (l) { return '<a class="lk" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join('') + '</div></div>';
+  }).join('');
+  $('groups').innerHTML = html || '<p class="muted">No links match.</p>';
+}
+$('lq').addEventListener('input', renderGroups);
+
+function erRow(l) {
+  return '<div class="er"><input class="e-name" aria-label="Name" placeholder="Name" value="' + esc(l.name) + '">' +
+    '<input class="e-url" aria-label="Link" placeholder="https://…" value="' + esc(l.url) + '">' +
+    '<button class="btn ghost small" data-m="up" type="button" aria-label="Move up">↑</button>' +
+    '<button class="btn ghost small" data-m="down" type="button" aria-label="Move down">↓</button>' +
+    '<button class="btn ghost small danger" data-m="del" type="button" aria-label="Remove">✕</button></div>';
+}
+function egBox(g) {
+  return '<div class="eg"><div class="eg-head"><input class="g-title" aria-label="Group name" placeholder="Group name" value="' + esc(g.title) + '">' +
+    '<button class="btn ghost small" data-m="gup" type="button">↑ Group</button><button class="btn ghost small" data-m="gdown" type="button">↓ Group</button>' +
+    '<button class="btn ghost small danger" data-m="gdel" type="button">✕ Group</button></div>' +
+    '<div class="rows">' + g.links.map(erRow).join('') + '</div>' +
+    '<button class="btn ghost small" data-m="add" type="button">＋ Add a link</button></div>';
 }
 function startEdit() {
-  $('editRows').innerHTML = data.tools.map(rowHTML).join('');
-  $('editMsg').textContent = ''; $('editMsg').className = 'msg';
-  show('editor');
+  $('editGroups').innerHTML = groups.map(egBox).join('');
+  msg('editMsg');
+  $('linksPanel').classList.add('hidden'); $('editor').classList.remove('hidden'); $('editor').scrollIntoView({ block: 'start' });
 }
-$('editRows').addEventListener('click', function (e) {
-  if (e.target.classList.contains('e-del')) e.target.closest('.edit-row').remove();
+$('editGroups').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-m]'); if (!b) return;
+  var m = b.dataset.m, row = b.closest('.er'), box = b.closest('.eg');
+  if (m === 'up' && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+  else if (m === 'down' && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
+  else if (m === 'del') row.remove();
+  else if (m === 'add') { box.querySelector('.rows').insertAdjacentHTML('beforeend', erRow({ name: '', url: '' })); box.querySelector('.rows').lastElementChild.querySelector('input').focus(); }
+  else if (m === 'gup' && box.previousElementSibling) box.parentNode.insertBefore(box, box.previousElementSibling);
+  else if (m === 'gdown' && box.nextElementSibling) box.parentNode.insertBefore(box.nextElementSibling, box);
+  else if (m === 'gdel') sure(b, function () { box.remove(); });
 });
-$('addRow').onclick = function () { $('editRows').insertAdjacentHTML('beforeend', rowHTML({ name: '', url: '' })); };
+$('addGroup').onclick = function () { $('editGroups').insertAdjacentHTML('beforeend', egBox({ title: '', links: [{ name: '', url: '' }] })); $('editGroups').lastElementChild.querySelector('input').focus(); };
 $('editBtn').onclick = startEdit;
-$('cancelBtn').onclick = renderTools;
+$('cancelBtn').onclick = function () { $('editor').classList.add('hidden'); $('linksPanel').classList.remove('hidden'); };
 $('saveBtn').onclick = function () {
-  var tools = Array.prototype.map.call(document.querySelectorAll('.edit-row'), function (r) {
-    return { name: r.querySelector('.e-name').value, url: r.querySelector('.e-url').value, note: r.querySelector('.e-note').value };
+  var gs = Array.prototype.map.call(document.querySelectorAll('#editGroups .eg'), function (box) {
+    return { title: box.querySelector('.g-title').value, links: Array.prototype.map.call(box.querySelectorAll('.er'), function (r) {
+      var u = r.querySelector('.e-url').value.trim();
+      if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+      return { name: r.querySelector('.e-name').value, url: u };
+    }) };
   });
-  $('saveBtn').disabled = true; $('editMsg').className = 'msg'; $('editMsg').textContent = 'Saving…';
-  call('saveMyTools', [tools]).then(function (v) { data = v; renderTools(); })
-    .catch(function (e) { $('editMsg').className = 'msg bad'; $('editMsg').textContent = e.message; })
+  $('saveBtn').disabled = true; msg('editMsg', 'Saving…');
+  call('saveMyTools', [gs]).then(function (v) { groups = v.groups; renderGroups(); $('editor').classList.add('hidden'); $('linksPanel').classList.remove('hidden'); toast('Links saved'); })
+    .catch(function (e) { msg('editMsg', e.message, true); })
     .then(function () { $('saveBtn').disabled = false; });
 };
 
-// ---- sign in / out ----
+/* ================= sign in / out ================= */
+function show(id) { ['signin', 'home'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
 function load() {
   if (!token) return startSignIn();
-  call('myTools').then(function (v) { data = v; renderTools(); }).catch(function (e) {
+  call('myTools').then(function (v) {
+    me = v; groups = v.groups;
+    $('hello').textContent = 'Hi, ' + (v.name || 'Mr. Avila').split(' ')[0] + '!';
+    $('who').innerHTML = esc(v.email) + ' <button class="btn ghost small" id="outBtn" type="button" style="background:transparent;color:#fff;border-color:#557481">Sign out</button>';
+    $('outBtn').onclick = signOut;
+    renderGroups(); show('home');
+    call('gpGet').then(function (g) { gp = g; showGP(); });
+    loadLinks();
+  }).catch(function (e) {
     var notMe = e.message === 'NOT_ADMIN';
     if (notMe) call('logout').catch(function () {});
     token = ''; try { localStorage.removeItem(KEY); } catch (x) {}
@@ -182,33 +464,32 @@ function load() {
 function signedIn(v) { token = v.token; try { localStorage.setItem(KEY, token); } catch (e) {} load(); }
 function signOut() {
   call('logout').catch(function () {}).then(function () {
-    token = ''; try { localStorage.removeItem(KEY); } catch (e) {}
+    token = ''; me = null; try { localStorage.removeItem(KEY); } catch (e) {}
     try { google.accounts.id.disableAutoSelect(); } catch (e) {}
-    data = null; $('who').innerHTML = ''; startSignIn();
+    $('who').innerHTML = ''; startSignIn();
   });
 }
-function startSignIn(msg) {
-  show('signin');
-  $('signinMsg').textContent = msg || ''; $('signinMsg').className = msg ? 'msg bad' : 'msg';
+function startSignIn(text) {
+  show('signin'); msg('signinMsg', text, !!text);
   call('boot').then(function (b) {
     if (b.devLogin) $('devForm').classList.remove('hidden');   // only on a test computer
     if (!b.googleClientId) return;
     var go = function () {
       google.accounts.id.initialize({ client_id: b.googleClientId, callback: function (resp) {
         call('login', [resp.credential, Intl.DateTimeFormat().resolvedOptions().timeZone, 'teacher']).then(signedIn)
-          .catch(function (e) { $('signinMsg').className = 'msg bad'; $('signinMsg').textContent = e.message; });
+          .catch(function (e) { msg('signinMsg', e.message, true); });
       } });
       google.accounts.id.renderButton($('gsiBtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' });
     };
     if (window.google && google.accounts) return go();
     var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = go;
     document.head.appendChild(sc);
-  }).catch(function (e) { $('signinMsg').className = 'msg bad'; $('signinMsg').textContent = e.message; });
+  }).catch(function (e) { msg('signinMsg', e.message, true); });
 }
 $('devForm').onsubmit = function (e) {
   e.preventDefault();
   call('devLogin', [this.email.value, 'America/Los_Angeles', 'teacher']).then(signedIn)
-    .catch(function (x) { $('signinMsg').className = 'msg bad'; $('signinMsg').textContent = x.message; });
+    .catch(function (x) { msg('signinMsg', x.message, true); });
 };
 load();
 </script>

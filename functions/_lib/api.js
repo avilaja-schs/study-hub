@@ -861,34 +861,8 @@ export async function adminReportDone(ctx, id) {
   return adminData(ctx);
 }
 
-/* ================================================================
- * MR. AVILA'S PRIVATE TEACHER PAGE (avilasci.org/teacher)
- * Only ADMIN_EMAILS can read or change this list of links. The tools it
- * links to (Class Picker, Classroom Screen) are also locked by Google to
- * "Only myself", so even a copied link will not open for anyone else.
- * ================================================================ */
-const TOOL_DEFAULTS = [
-  { name: 'Class Picker', url: '', note: 'Groups, name picker, timer' },
-  { name: 'Classroom Screen', url: '', note: 'Projector board, timers, groups' },
-  { name: 'Study Cards', url: 'https://cards.avilasci.org/', note: 'Sets, classes and games' }
-];
-export async function myTools(ctx) {
-  if (!isAdmin(ctx)) fail('NOT_ADMIN');
-  const r = await one(ctx.db, 'SELECT v FROM site WHERE k = ?', 'teacherTools');
-  return { name: ctx.user.name, email: ctx.user.email, tools: (r && parse(r.v)) || TOOL_DEFAULTS };
-}
-export async function saveMyTools(ctx, tools) {
-  if (!isAdmin(ctx)) fail('NOT_ADMIN');
-  if (!Array.isArray(tools) || tools.length > 30) fail('Too many links (30 at most).');
-  const clean = tools.map((x) => ({ name: clip(x && x.name, 60).trim(), url: clip(x && x.url, 2000).trim(), note: clip(x && x.note, 160).trim() }))
-    .filter((x) => x.name || x.url);
-  for (const x of clean) {
-    if (!x.name) fail('Every link needs a name.');
-    if (x.url && !/^https:\/\/[^\s"'<>]+$/.test(x.url)) fail('"' + x.name + '": the link must start with https://');
-  }
-  await run(ctx.db, 'INSERT OR REPLACE INTO site (k, v) VALUES (?, ?)', 'teacherTools', JSON.stringify(clean));
-  return myTools(ctx);
-}
+// Teacher page, short links and grading-period countdown live in site.js
+export { myTools, saveMyTools, linkList, linkMake, linkUpdate, linkDelete, gpGet, gpSave } from './site.js';
 
 export { UserError };
 export * from './live.js';

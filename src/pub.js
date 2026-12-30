@@ -28,8 +28,43 @@ Object.assign(T, {
   signOut: ["Sign out", "Cerrar sesión", "Đăng xuất"],
   more: ["Show more", "Mostrar más", "Xem thêm"],
   teacherSignIn: ["Teachers: sign in with Google to make classes and study sets. It's free.", "Maestros: inicien sesión con Google para crear clases y sets. Es gratis.", "Giáo viên: đăng nhập bằng Google để tạo lớp và bộ thẻ. Miễn phí."],
-  privacyLink: ["Privacy", "Privacidad", "Quyền riêng tư"]
+  privacyLink: ["Privacy", "Privacidad", "Quyền riêng tư"],
+  addApp: ["Add Study Cards to my device", "Agregar Study Cards a mi dispositivo", "Thêm Study Cards vào thiết bị của em"],
+  installTitle: ["Add Study Cards as an app", "Agrega Study Cards como app", "Thêm Study Cards như một ứng dụng"],
+  installWhy: ["Then Study Cards opens from your Chromebook shelf or phone home screen, like an app.", "Así Study Cards se abre desde el estante de tu Chromebook o la pantalla de tu teléfono, como una app.", "Khi đó Study Cards mở từ kệ Chromebook hoặc màn hình chính điện thoại, giống như một ứng dụng."],
+  stepsChromeT: ["Chromebook or computer (Chrome)", "Chromebook o computadora (Chrome)", "Chromebook hoặc máy tính (Chrome)"],
+  stepsChrome: ["1. Look at the right end of the address bar for the install icon (a screen with a down arrow) and click it.|2. Or click ⋮ (top right) → Cast, save, and share → Install page as app.|3. Click Install.",
+    "1. Busca al final de la barra de direcciones el ícono de instalar (una pantalla con una flecha hacia abajo) y haz clic.|2. O haz clic en ⋮ (arriba a la derecha) → Transmitir, guardar y compartir → Instalar página como aplicación.|3. Haz clic en Instalar.",
+    "1. Tìm biểu tượng cài đặt (màn hình có mũi tên xuống) ở cuối thanh địa chỉ và bấm vào.|2. Hoặc bấm ⋮ (góc trên bên phải) → Truyền, lưu và chia sẻ → Cài đặt trang dưới dạng ứng dụng.|3. Bấm Cài đặt."],
+  stepsIphoneT: ["iPhone or iPad (Safari)", "iPhone o iPad (Safari)", "iPhone hoặc iPad (Safari)"],
+  stepsIphone: ["1. Tap the Share button (a square with an arrow pointing up).|2. Tap Add to Home Screen.|3. Tap Add.",
+    "1. Toca el botón Compartir (un cuadrado con una flecha hacia arriba).|2. Toca Agregar a pantalla de inicio.|3. Toca Agregar.",
+    "1. Chạm nút Chia sẻ (hình vuông có mũi tên chỉ lên).|2. Chạm Thêm vào Màn hình chính.|3. Chạm Thêm."],
+  stepsAndroidT: ["Android phone (Chrome)", "Teléfono Android (Chrome)", "Điện thoại Android (Chrome)"],
+  stepsAndroid: ["1. Tap ⋮ (top right).|2. Tap Add to Home screen (or Install app).|3. Tap Install.",
+    "1. Toca ⋮ (arriba a la derecha).|2. Toca Agregar a la pantalla principal (o Instalar app).|3. Toca Instalar.",
+    "1. Chạm ⋮ (góc trên bên phải).|2. Chạm Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).|3. Chạm Cài đặt."],
+  noInstall: ["Don't see Install? Your school may have turned it off. You can still use cards.avilasci.org in the browser.", "¿No ves Instalar? Puede que tu escuela lo haya desactivado. Puedes seguir usando cards.avilasci.org en el navegador.", "Không thấy Cài đặt? Có thể trường đã tắt tính năng này. Em vẫn dùng cards.avilasci.org trên trình duyệt được."],
+  installed: ["Study Cards is added. Open it from your apps.", "Study Cards está agregado. Ábrelo desde tus apps.", "Đã thêm Study Cards. Hãy mở từ danh sách ứng dụng."]
 });
+
+// ---- 📲 Add Study Cards as an app (Chromebook shelf / phone home screen) ----
+// Chrome tells us when it can install (beforeinstallprompt); then the button installs in one click.
+// Otherwise (iPhone, or a school that turned installing off) the button shows the steps.
+PUB.install = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); PUB.install = e; });
+window.addEventListener('appinstalled', function () { PUB.install = null; toast(t('installed')); });
+function pubIsApp() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(function () {});
+function installSteps() {
+  var ua = navigator.userAgent || '';
+  var order = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? ['Iphone', 'Chrome', 'Android'] : /Android/.test(ua) ? ['Android', 'Chrome', 'Iphone'] : ['Chrome', 'Iphone', 'Android'];
+  return order.map(function (k, i) {
+    var steps = t('steps' + k).split('|');
+    return '<section class="install-box' + (i ? '' : ' first') + '"><h3>' + esc(t('steps' + k + 'T')) + ' ' + sayBtn(t('steps' + k + 'T') + '. ' + steps.join(' '), S.lang) + '</h3><ol>' +
+      steps.map(function (x) { return '<li>' + esc(x.replace(/^\d+\.\s*/, '')) + '</li>'; }).join('') + '</ol></section>';
+  }).join('');
+}
 
 // Talk to the server: POST /api/<name> {args}. The token says who you are.
 call = function (fn, args) {
@@ -61,6 +96,7 @@ VIEWS.welcome = function () {
     (b.devLogin ? '<form data-form="devLogin" style="margin-top:12px"><label class="field"><span>Test sign-in (only on a test computer)</span><input name="email" type="email" required placeholder="teacher@example.org"></label><button class="btn ghost" type="submit">Sign in for testing</button></form>' : '') +
     (!b.googleClientId && !b.devLogin ? '<p class="muted">Google sign-in is not set up yet (GOOGLE_CLIENT_ID).</p>' : '') + '</section>' +
     (b.library ? '<section class="panel"><h2>🌍 ' + t('library') + '</h2><p>' + t('browse') + '</p><button class="btn ghost" data-act="libOpen">🔎 ' + t('browse') + '</button></section>' : '') + '</div>' +
+    (pubIsApp() ? '' : '<p style="text-align:center"><button class="btn ghost" data-act="installApp">📲 ' + t('addApp') + '</button></p>') +
     '<p class="muted small" style="text-align:center"><a href="/privacy.html">' + t('privacyLink') + '</a></p></main>';
   setTimeout(gsiRender, 0);
   return h;
@@ -136,6 +172,16 @@ Object.assign(ACT, {
   libBack: function () { S.view = S.boot && S.boot.isTeacher ? 'teacher' : (S.boot && S.boot.email ? (S.boot.student.classes.length ? 'home' : 'join') : 'welcome'); render(); },
   libSet: function (el) { openPublicSet(el.getAttribute('data-id')); },
   libMore: function () { PUB.lib.offset += 30; libSearch(true); },
+  installApp: function () {
+    if (PUB.install) {
+      var ev = PUB.install;
+      ev.prompt();
+      (ev.userChoice || Promise.resolve()).then(function () { PUB.install = null; render(); });
+      return;
+    }
+    modal('<h2>📲 ' + esc(t('installTitle')) + '</h2><p>' + esc(t('installWhy')) + '</p>' + installSteps() +
+      '<p class="muted small">' + esc(t('noInstall')) + '</p><div class="row"><button class="btn" data-act="closeModal">' + esc(t('close')) + '</button></div>', { tone: 'install' });
+  },
   signOut: function () {
     askConfirm(t('signOut') + '?', t('signOut'), t('close'), function () {
       closeModal(); var tk = token(); call('logout', []).catch(function () {}); setToken(''); S.boot = null; S.view = 'loading';
@@ -187,6 +233,7 @@ document.addEventListener('submit', function (e) {
 function pubTopButtons() {
   var b = S.boot; if (!b || !b.email) return '';
   return (!b.isTeacher && b.studentEmail ? '<span class="tag" title="' + esc(t('signedInAs', { e: b.studentEmail })) + '">' + esc(b.studentEmail.split('@')[0]) + '</span>' : '') +
+    (pubIsApp() ? '' : '<button type="button" class="theme-btn" data-act="installApp" title="' + esc(t('addApp')) + '" aria-label="' + esc(t('addApp')) + '">📲</button>') +
     '<button type="button" class="theme-btn" data-act="signOut" title="' + esc(t('signOut')) + '" aria-label="' + esc(t('signOut')) + '">⎋</button>';
 }
 // A link like https://.../#set=abc opens that public set

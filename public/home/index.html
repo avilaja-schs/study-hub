@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+  .hidden { display: none !important; }
   /* Colors match Study Cards: teal accent, dark ink, soft gray-green background */
   :root { --bg: #f3f7f6; --ink: #10303b; --muted: #557481; --line: #d3e1e4; --accent: #0a7584; --bio: #2e7d4f; --gold: #f5c518; }
   * { box-sizing: border-box; }
@@ -63,10 +64,36 @@
   .lab strong { font-size: 18px; }
   .lab span { color: var(--accent); font-size: 15px; }
 
+  /* welcome + grading-period countdown side by side (stack on small screens) */
+  .top { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; justify-content: space-between; }
+  .top > section:first-child { flex: 1 1 520px; }
+  .gp { flex: 0 1 380px; background: #10303b; color: #fff; border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+  .gp-title { font-weight: 700; font-size: 17px; color: #b9d3da; }
+  .gp-time { display: flex; gap: 10px; }
+  .gp-box { flex: 1; background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 6px; text-align: center; }
+  .gp-box b { display: block; font-size: 40px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .gp-box span { font-size: 14px; color: #b9d3da; }
+  .gp-date { font-size: 15px; color: #b9d3da; }
+  /* search */
+  .search { position: relative; }
+  .search label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 18px; }
+  .search-box { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 0 16px; }
+  .search-box:focus-within { border-color: var(--accent); }
+  .search input { flex: 1; font: inherit; font-size: 19px; border: 0; outline: 0; padding: 16px 0; min-width: 0; background: transparent; color: var(--ink); }
+  .search .clear { font: inherit; border: 0; background: #eef4f5; border-radius: 10px; padding: 8px 12px; min-height: 40px; cursor: pointer; color: var(--ink); }
+  .results { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+  .results a { display: block; text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+  .results a:hover, .results a:focus-visible { border-color: var(--accent); }
+  .results strong { font-size: 18px; }
+  .results .cls { color: var(--accent); font-size: 15px; margin-left: 8px; }
+  .results .d { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .results .none { color: var(--muted); padding: 6px 2px; }
+
   footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--muted); }
   footer .wrap { padding-top: 20px; padding-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 15px; }
   footer .links { display: flex; gap: 18px; }
 </style>
+<!--DATA-->
 </head>
 <body>
 <div class="page">
@@ -90,6 +117,7 @@
   </header>
 
   <main class="wrap">
+    <div class="top">
     <section>
       <p class="kicker" data-t="kicker">Mr. Avila's Science · Silver Creek High</p>
       <div class="title-row">
@@ -99,6 +127,27 @@
         </button>
       </div>
       <p class="lead" data-t="lead">Practice labs, simulations and study tools. Everything works on a Chromebook or phone.</p>
+    </section>
+    <!-- Grading-period countdown (dates are set on the teacher page) -->
+    <section class="gp hidden" id="gp" aria-live="off" aria-labelledby="gpTitle">
+      <div class="gp-title" id="gpTitle"></div>
+      <div class="gp-time">
+        <div class="gp-box"><b id="gpD">0</b><span data-t="days">days</span></div>
+        <div class="gp-box"><b id="gpH">0</b><span data-t="hours">hours</span></div>
+        <div class="gp-box"><b id="gpM">0</b><span data-t="mins">minutes</span></div>
+      </div>
+      <div class="gp-date" id="gpDate"></div>
+    </section>
+    </div>
+
+    <section class="search" role="search">
+      <label for="q" data-t="find">Find a lab</label>
+      <div class="search-box">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#557481" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" autocomplete="off" placeholder="Type a word, like cells or kelp">
+        <button type="button" class="clear hidden" id="qClear" data-t="clear">Clear</button>
+      </div>
+      <ul class="results" id="results" aria-live="polite"></ul>
     </section>
 
     <section class="doors" aria-label="Classes">
@@ -150,21 +199,27 @@ var WORDS = {
     mbio: 'Marine Biology', mbioDesc: 'Seawater, how the ocean moves, and the life it holds.', mbioGo: 'Go to Marine Biology →',
     cardsDesc: 'Flashcards, Learn, Match, tests and live class games.', cardsGo: 'Sign in with Google →',
     week: 'This week', weekSub: "Labs we're using in class right now", foot: 'Free science tools by Mr. Avila',
-    privacy: 'Privacy', teacher: 'Teacher sign in', say: 'Read aloud' },
+    privacy: 'Privacy', teacher: 'Teacher sign in', say: 'Read aloud',
+    days: 'days', hours: 'hours', mins: 'minutes', gp: 'Grading Period', endsIn: 'ends in', ends: 'Ends',
+    find: 'Find a lab', ph: 'Type a word, like cells or kelp', clear: 'Clear', none: 'No labs match. Try another word.' },
   es: { kicker: 'Ciencias del Sr. Avila · Silver Creek High', h1: '¡Bienvenidos! Elige tu clase para empezar.',
     lead: 'Laboratorios de práctica, simulaciones y herramientas de estudio. Todo funciona en un Chromebook o un teléfono.',
     bio: 'Biología', bioDesc: 'Células, genética, ecología y cómo los científicos hacen preguntas.', bioGo: 'Ir a Biología →',
     mbio: 'Biología Marina', mbioDesc: 'El agua de mar, cómo se mueve el océano y la vida que contiene.', mbioGo: 'Ir a Biología Marina →',
     cardsDesc: 'Tarjetas, Aprender, Emparejar, pruebas y juegos en vivo con la clase.', cardsGo: 'Entrar con Google →',
     week: 'Esta semana', weekSub: 'Los laboratorios que usamos en clase ahora', foot: 'Herramientas de ciencias gratis del Sr. Avila',
-    privacy: 'Privacidad', teacher: 'Entrada para el maestro', say: 'Leer en voz alta' },
+    privacy: 'Privacidad', teacher: 'Entrada para el maestro', say: 'Leer en voz alta',
+    days: 'días', hours: 'horas', mins: 'minutos', gp: 'Periodo de calificaciones', endsIn: 'termina en', ends: 'Termina el',
+    find: 'Busca un laboratorio', ph: 'Escribe una palabra, como células o kelp', clear: 'Borrar', none: 'Ningún laboratorio coincide. Prueba otra palabra.' },
   vi: { kicker: 'Khoa học của thầy Avila · Silver Creek High', h1: 'Chào mừng! Hãy chọn lớp của em để bắt đầu.',
     lead: 'Bài thực hành, mô phỏng và công cụ học tập. Mọi thứ đều dùng được trên Chromebook hoặc điện thoại.',
     bio: 'Sinh học', bioDesc: 'Tế bào, di truyền, sinh thái học và cách các nhà khoa học đặt câu hỏi.', bioGo: 'Vào Sinh học →',
     mbio: 'Sinh học biển', mbioDesc: 'Nước biển, cách đại dương chuyển động và sự sống trong đó.', mbioGo: 'Vào Sinh học biển →',
     cardsDesc: 'Thẻ học, Học, Ghép cặp, bài kiểm tra và trò chơi trực tiếp cả lớp.', cardsGo: 'Đăng nhập bằng Google →',
     week: 'Tuần này', weekSub: 'Các bài thực hành lớp mình đang dùng', foot: 'Công cụ khoa học miễn phí của thầy Avila',
-    privacy: 'Quyền riêng tư', teacher: 'Giáo viên đăng nhập', say: 'Đọc to' }
+    privacy: 'Quyền riêng tư', teacher: 'Giáo viên đăng nhập', say: 'Đọc to',
+    days: 'ngày', hours: 'giờ', mins: 'phút', gp: 'Kỳ chấm điểm', endsIn: 'kết thúc sau', ends: 'Kết thúc',
+    find: 'Tìm bài thực hành', ph: 'Gõ một từ, ví dụ tế bào hoặc kelp', clear: 'Xóa', none: 'Không có bài nào khớp. Hãy thử từ khác.' }
 };
 var VOICE = { en: 'en-US', es: 'es-US', vi: 'vi-VN' };
 // Class names under each lab in "This week"
@@ -185,6 +240,8 @@ function setLang(l) {
     el.textContent = CLASS_NAMES[en] ? w[CLASS_NAMES[en]] : en;
   });
   document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === l)); });
+  document.getElementById('q').placeholder = w.ph;
+  showGP(); search();
   var say = document.getElementById('say');
   say.setAttribute('aria-label', w.say); say.title = w.say;
   stopTalking();
@@ -215,6 +272,55 @@ document.getElementById('say').addEventListener('click', readAloud);
 document.querySelectorAll('[data-lang]').forEach(function (b) {
   b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
 });
+// ---- Grading-period countdown (window.SITE_DATA.gp comes from the server) ----
+var DATA = window.SITE_DATA || { labs: [], gp: [] };
+function gpName(n) {   // "Grading Period 4" → Spanish / Vietnamese
+  var m = /^Grading Period\s*(\d+)$/i.exec(n || '');
+  return m ? WORDS[lang].gp + ' ' + m[1] : n;
+}
+function showGP() {
+  var box = document.getElementById('gp');
+  var now = Date.now();
+  var next = (DATA.gp || []).filter(function (p) { return Date.parse(p.at) > now; })[0];
+  if (!next) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  var w = WORDS[lang], left = Math.max(0, Date.parse(next.at) - now);
+  var d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, mi = Math.floor(left / 6e4) % 60;
+  document.getElementById('gpTitle').textContent = gpName(next.name) + ' ' + w.endsIn;
+  document.getElementById('gpD').textContent = d;
+  document.getElementById('gpH').textContent = h;
+  document.getElementById('gpM').textContent = mi;
+  var when = new Date(next.at).toLocaleString(VOICE[lang], { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
+  document.getElementById('gpDate').textContent = w.ends + ' ' + when;
+}
+setInterval(showGP, 15000);
+
+// ---- Search every lab on the Biology and Marine Biology pages ----
+var fold = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); };
+var escH = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+// class names in all three languages, so "biologia" or "sinh hoc bien" also find labs
+var CLASS_WORDS = { 'Biology': 'biology biologia sinh hoc', 'Marine Biology': 'marine biology biologia marina sinh hoc bien ocean' };
+function search() {
+  var q = document.getElementById('q').value.trim();
+  var out = document.getElementById('results');
+  document.getElementById('qClear').classList.toggle('hidden', !q);
+  if (!q) { out.innerHTML = ''; return; }
+  var words = fold(q).split(/\s+/).filter(Boolean);
+  var hits = (DATA.labs || []).map(function (l) {
+    var name = fold(l.name), all = name + ' ' + fold(l.desc) + ' ' + fold(CLASS_WORDS[l.cls] || l.cls);
+    if (!words.every(function (x) { return all.indexOf(x) >= 0; })) return null;
+    return { l: l, score: words.filter(function (x) { return name.indexOf(x) >= 0; }).length };
+  }).filter(Boolean).sort(function (a, b) { return b.score - a.score; }).slice(0, 8);
+  var w = WORDS[lang];
+  out.innerHTML = hits.length ? hits.map(function (h) {
+    var cls = CLASS_NAMES[h.l.cls] ? w[CLASS_NAMES[h.l.cls]] : h.l.cls;
+    return '<li><a href="' + escH(h.l.href) + '"><strong>' + escH(h.l.name) + '</strong><span class="cls">' + escH(cls) + '</span>' +
+      (h.l.desc ? '<span class="d">' + escH(h.l.desc) + '</span>' : '') + '</a></li>';
+  }).join('') : '<li class="none">' + escH(w.none) + '</li>';
+}
+document.getElementById('q').addEventListener('input', search);
+document.getElementById('qClear').addEventListener('click', function () { var q = document.getElementById('q'); q.value = ''; search(); q.focus(); });
+
 setLang(lang);
 </script>
 </body>

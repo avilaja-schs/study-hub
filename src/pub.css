@@ -80,3 +80,31 @@ html[data-theme="dark"] .chip.pubc { background: #12324a; color: #b3dcff; }
 .subfish { animation: fishBy 24s linear infinite; } @keyframes fishBy { from { transform: translateX(-420px); } to { transform: translateX(560px); } }
 .arc-bar.zap { animation: zap .7s ease-out; } @keyframes zap { 30% { transform: scale(1.03); filter: brightness(1.25); } }
 @media (prefers-reduced-motion: reduce) { .seabub i, .chest svg, .lid, .pearl, .glow, .puff, .subbob, .prop, .beam, .subbub, .subfish, .arc-bar.zap { animation: none !important; } }
+
+/* 📲 Add Study Cards as an app: steps for each kind of device */
+.modal.install { max-width: 620px; }
+.install-box { border: 2px solid var(--line, #d3e1e4); border-radius: 14px; padding: 10px 16px; margin: 10px 0; }
+.install-box.first { border-color: var(--accent, #0a7584); }
+.install-box h3 { margin: 4px 0; font-size: 1.05rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.install-box ol { margin: 6px 0 4px; padding-left: 1.4em; line-height: 1.55; }
+
+/* ---- Phone fixes (phone check of every screen, Dec 30) ---- */
+#setSearch { min-height: 44px; }
+/* "+" between cards in the editor: easier to hit with a finger */
+.ed-insert { height: 22px; }
+.ed-insert button { width: 40px; height: 40px; margin-top: -10px; }
+@media (max-width: 700px) {
+  /* teacher: dashboard first, the menu (classes, folders, tools) after it */
+  .layout > .side { order: 2; border-bottom: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  /* study modes: Flashcards / Learn / Match / Test on one line */
+  .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+  .tabs button { padding: 10px 4px; font-size: .92rem; text-align: center; }
+  /* "All cards" list: term on top, definition underneath (no squeezed words) */
+  .card-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .card-list li > div:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .card-list li > .acts { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; }
+  /* Match tiles: break long words with a hyphen instead of mid-word */
+  .tile { font-size: .86rem; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+}

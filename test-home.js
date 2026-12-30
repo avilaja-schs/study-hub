@@ -33,12 +33,32 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await p.click('[data-lang=vi]');
   ok((await p.locator('h1').innerText()).startsWith('Chào mừng'), 'Vietnamese');
   await p.click('[data-lang=en]');
+  // search (no GitHub locally → no labs; give it some to test)
+  await p.evaluate(() => { window.SITE_DATA.labs = [{ name: 'Microscope 3D Lab', desc: 'Focus and magnify', cls: 'Biology', href: 'https://x/m/' },
+    { name: 'Seaweed ID Lab', desc: 'Identify seaweeds', cls: 'Marine Biology', href: 'https://x/s/' }]; });
+  await p.fill('#q', 'seaweed');
+  ok(await p.locator('#results a').count() === 1 && /Seaweed ID Lab/.test(await p.locator('#results a').innerText()), 'search: seaweed → Seaweed ID Lab');
+  await p.fill('#q', 'biologia marina');
+  ok(await p.locator('#results a').count() === 1, 'search in Spanish class name (biologia marina)');
+  await p.fill('#q', 'zzzz');
+  ok(/No labs match/.test(await p.locator('#results').innerText()), 'search: nothing found message');
+  await p.click('#qClear');
+  ok(await p.locator('#results li').count() === 0, 'clear search');
   // Study Cards still on the normal address
   const sc = await mk();
   await sc.goto(BASE + '/');
   await sc.waitForSelector('.welcome-grid');
   ok((await sc.title()).startsWith('Study Cards'), 'Study Cards page title: ' + await sc.title());
   ok(await sc.locator('text=Study Hub').count() === 0, 'no "Study Hub" left on the sign-in page');
+  ok(await sc.locator('link[rel=manifest]').count() === 1, 'Study Cards has an app manifest');
+  const man = await sc.evaluate(() => fetch('/manifest.webmanifest').then((r) => r.json()));
+  ok(man.name === 'Study Cards' && man.icons.length === 3 && man.display === 'standalone', 'manifest: name, 3 icons, opens like an app');
+  const icon = await sc.evaluate(() => fetch('/icons/icon-512.png').then((r) => r.status));
+  ok(icon === 200, 'app icon file loads');
+  await sc.click('[data-act=installApp]');
+  await sc.waitForSelector('.modal.install');
+  ok(await sc.locator('.install-box').count() === 3 && /Install page as app/.test(await sc.locator('.modal.install').innerText()), 'install steps: Chromebook, iPhone, Android');
+  await sc.click('.modal.install [data-act=closeModal]');
   // phone width: doors stack, nothing wider than the screen
   const ph = await mk(390, 844);
   await ph.goto(BASE + '/?site=home');
@@ -63,29 +83,124 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(!direct.ok, 'server refuses the links without sign-in');
   // admin signs in
   await t.fill('#devForm input', 'admin@example.org'); await t.click('#devForm button');
-  await t.waitForSelector('#tools:not(.hidden)');
-  ok(await t.locator('.tool').count() === 3, 'admin sees 3 tools');
-  ok(await t.locator('.tool.missing').count() === 2, 'Class Picker + Classroom Screen ask for their link');
+  await t.waitForSelector('#home:not(.hidden)');
+  const groupTitles = await t.locator('.group h3').allTextContents();
+  ok(groupTitles[0] === 'My classroom tools' && groupTitles.includes('Everyday Tools') && groupTitles.includes('AVID'), 'link groups: ' + groupTitles.length + ' (' + groupTitles.slice(0, 3).join(', ') + '…)');
+  const mine = await t.locator('.group.mine a').evaluateAll((a) => a.map((x) => [x.textContent, x.getAttribute('href')]));
+  ok(mine[0][0] === 'Group maker' && /AKfycbzfd_p4k-8s78/.test(mine[0][1]), 'Group maker = Class Picker link');
+  ok(mine[1][0] === 'Classroom Screen' && /\/exec\?page=screen$/.test(mine[1][1]), 'Classroom Screen = teacher version (?page=screen)');
+  ok(mine[2][1] === 'https://cards.avilasci.org/', 'Study Cards link');
+  ok(await t.locator('.lk').count() > 60, 'all Everyday Tools links copied (' + await t.locator('.lk').count() + ')');
+  await t.fill('#lq', 'canvas gradebook');
+  ok(await t.locator('.lk').count() === 2, 'search my links: "canvas gradebook" → 2');
+  await t.fill('#lq', '');
+  // edit: rename a link, move it up, save, reload
   await t.click('#editBtn');
-  await t.locator('.edit-row').nth(0).locator('.e-url').fill('http://bad');
-  await t.click('#saveBtn');
-  await t.waitForSelector('#editMsg.bad');
-  ok(/https/.test(await t.locator('#editMsg').innerText()), 'a non-https link is refused');
-  await t.locator('.edit-row').nth(0).locator('.e-url').fill('https://script.google.com/a/macros/esuhsd.org/s/TESTID/exec');
-  await t.click('#saveBtn');
-  await t.waitForSelector('#tools:not(.hidden)');
-  const hrefs = await t.locator('a.tool').evaluateAll((a) => a.map((x) => x.getAttribute('href')));
-  ok(hrefs.includes('https://script.google.com/a/macros/esuhsd.org/s/TESTID/exec'), 'Class Picker link saved');
-  ok(hrefs.includes('https://script.google.com/a/macros/esuhsd.org/s/TESTID/exec?page=screen'), 'Classroom Screen = Class Picker + ?page=screen');
-  await t.reload(); await t.waitForSelector('#tools:not(.hidden)');
-  ok(await t.locator('a.tool').count() === 3, 'still signed in and saved after reload');
-  // a teacher who is not the admin can't read the list either
-  const other = await t.evaluate(async () => {
-    const r = await fetch('/api/devLogin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ args: ['teach2@example.org', 'UTC', 'teacher'] }) }).then((r) => r.json());
-    return fetch('/api/myTools', { method: 'POST', headers: { authorization: 'Bearer ' + r.v.token }, body: '{}' }).then((r) => r.json());
-  });
-  ok(!other.ok && other.error === 'NOT_ADMIN', 'another teacher is refused by the server');
+  const firstRow = t.locator('#editGroups .eg').nth(1).locator('.er').nth(1);
+  await firstRow.locator('.e-name').fill('Flippity Groups (old)');
+  await firstRow.locator('[data-m=up]').click();
+  await t.locator('#editGroups .eg').nth(1).locator('.er').nth(0).locator('.e-url').fill('ftp://bad');
+  await t.click('#saveBtn'); await t.waitForSelector('#editMsg.bad');
+  ok(/https/.test(await t.locator('#editMsg').innerText()), 'a bad link is refused');
+  await t.locator('#editGroups .eg').nth(1).locator('.er').nth(0).locator('.e-url').fill('https://script.google.com/x/exec');
+  await t.click('#saveBtn'); await t.waitForSelector('#editor.hidden', { state: 'attached' });
+  await t.reload(); await t.waitForSelector('#home:not(.hidden)');
+  const ev = await t.locator('.group').nth(1).locator('a').first().innerText();
+  ok(ev === 'Flippity Groups (old)', 'renamed + moved link saved after reload');
+
+  // grading-period countdown
+  await t.waitForFunction(() => /ends in/.test(document.getElementById('gpTitle').textContent));
+  const gpT = await t.locator('#gpTitle').innerText();
+  ok(/^Grading Period \d ends in/.test(gpT), 'teacher countdown: ' + gpT + ' ' + await t.locator('#gpD').innerText() + ' days');
+  await t.click('#gpEditBtn');
+  ok(await t.locator('.gp-edit-row').count() === 6, '6 ESUHSD grading periods to start');
+  await t.locator('.gp-edit-row').nth(0).locator('.g-name').fill('Test period');
+  const soon = new Date(Date.now() + 3 * 864e5 + 5 * 36e5 + 30 * 6e4);
+  const loc = new Date(soon.getTime() - soon.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  await t.locator('.gp-edit-row').nth(0).locator('.g-when').fill(loc);
+  await t.click('#gpSave'); await t.waitForSelector('#gpEditor.hidden', { state: 'attached' });
+  ok((await t.locator('#gpTitle').innerText()).startsWith('Test period ends in') && await t.locator('#gpD').innerText() === '3', 'changed date shows: 3 days');
+  // home page shows the same countdown (in Spanish too)
+  const hp = await mk();
+  await hp.goto(BASE + '/?site=home');
+  await hp.click('[data-lang=en]');
+  ok(!(await hp.locator('#gp').getAttribute('class')).includes('hidden') && await hp.locator('#gpD').innerText() === '3' && /^Test period ends in/.test(await hp.locator('#gpTitle').innerText()), 'home page countdown matches');
+  await hp.click('[data-lang=es]');
+  ok(await hp.locator('[data-t=days]').innerText() === 'días', 'countdown in Spanish');
+  await hp.click('[data-lang=en]');
+  // hide on home page
+  await t.click('#gpEditBtn'); await t.uncheck('#gpShow'); await t.click('#gpSave'); await t.waitForSelector('#gpEditor.hidden', { state: 'attached' });
+  await hp.reload();
+  ok((await hp.locator('#gp').getAttribute('class')).includes('hidden'), 'countdown can be hidden from the home page');
+  await t.click('#gpEditBtn'); await t.check('#gpShow'); await t.click('#gpSave'); await t.waitForSelector('#gpEditor.hidden', { state: 'attached' });
+
+  // short links
+  await t.fill('#slUrl', 'https://avilaja-schs.github.io/seaweed-id/');
+  await t.click('#slMake');
+  await t.waitForSelector('#big:not(.hidden)');
+  const bigW = (await t.locator('#bigWord').innerText()).replace(/\s/g, '');
+  ok(/^avilasci\.org\/[a-z]+$/.test(bigW), 'random word link, shown big: ' + bigW);
+  const word = bigW.split('/')[1];
+  await t.keyboard.press('Escape');
+  ok(await t.locator('#big').getAttribute('class').then((c) => c.includes('hidden')), 'Esc closes the big view');
+  ok(/deleted in 2[34] h/.test(await t.locator('#slToday').innerText()), 'new link is deleted after 24 hours by default');
+  // the short link works
+  const r1 = await t.evaluate((w) => fetch('/' + w + '?site=home', { redirect: 'manual' }).then((r) => r.type === 'opaqueredirect' || r.status === 302), word);
+  ok(r1, 'avilasci.org/' + word + ' redirects');
+  const ctx2 = await browser.newContext(); const pg2 = await ctx2.newPage();
+  const resp = await pg2.request.get(BASE + '/' + word + '?site=home', { maxRedirects: 0 });
+  ok(resp.status() === 302 && resp.headers().location === 'https://avilaja-schs.github.io/seaweed-id/', 'redirect goes to the right page');
+  const nf = await pg2.request.get(BASE + '/nosuchword?site=home', { maxRedirects: 0 });
+  ok(nf.status() === 404 && /isn’t a link/.test(await nf.text()), 'unknown word → friendly "not found" page');
+  const priv = await pg2.request.get(BASE + '/privacy.html?site=home');
+  ok(priv.status() === 200, 'privacy page still works on the home address');
+  // own word + tag + forever
+  await t.fill('#slUrl', 'docs.google.com/document/d/abc');
+  await t.fill('#slWord', 'Kelp Lab');
+  ok(await t.inputValue('#slWord') === 'kelp-lab', 'word is made lowercase');
+  await t.fill('#slTag', 'Marine Bio');
+  await t.check('#slForever');
+  await t.click('#slMake'); await t.waitForSelector('#big:not(.hidden)');
+  await t.click('#bigClose');
+  await t.fill('#slUrl', 'https://example.org'); await t.fill('#slWord', 'kelp-lab'); await t.uncheck('#slForever');
+  await t.click('#slMake'); await t.waitForSelector('#slMsg.bad');
+  ok(/already taken/.test(await t.locator('#slMsg').innerText()), 'taken word is refused');
+  await t.fill('#slWord', 'teacher'); await t.click('#slMake'); await t.waitForSelector('#slMsg.bad:has-text("used by the site")');
+  ok(true, 'site words (teacher) are refused');
+  await t.fill('#slUrl', ''); await t.fill('#slWord', '');
+  // make the random one permanent with 📌, tag it Bio
+  await t.locator('#slToday .sl[data-w="' + word + '"] [data-a=keep]').click();
+  await t.waitForFunction((w) => !document.querySelector('#slToday .sl[data-w="' + w + '"]'), word);
+  await t.click('#permBtn');
+  ok(await t.locator('#permList .sl').count() === 2, '📌 Permanent links: 2');
+  await t.locator('#permList .sl[data-w="' + word + '"] [data-a=tag]').click();
+  await t.locator('#permList .tagEdit input').fill('Bio');
+  await t.locator('#permList [data-a=tagSave]').click();
+  await t.waitForSelector('#permTags .chip[data-tag="Bio"]');
+  await t.click('#permTags .chip[data-tag="Marine Bio"]');
+  ok(await t.locator('#permList .sl').count() === 1 && await t.locator('#permList .w').innerText() === 'avilasci.org/kelp-lab', 'tag filter: Marine Bio → kelp-lab');
+  await t.click('#permTags .chip[data-tag=""]');
+  await t.fill('#permQ', 'seaweed');
+  ok(await t.locator('#permList .sl').count() === 1, 'search permanent links');
+  await t.fill('#permQ', '');
+  const del = t.locator('#permList .sl[data-w="kelp-lab"] [data-a=del]');
+  await del.click(); ok(await del.innerText() === 'Sure?', 'delete asks "Sure?" first');
+  await del.click(); await t.waitForFunction(() => !document.querySelector('#permList .sl[data-w="kelp-lab"]'));
+  ok(true, 'deleted after second tap');
+  await t.click('#permBack');
+  // an expired link stops working (pretend 25 hours passed)
+  await t.fill('#slUrl', 'https://example.org/old'); await t.fill('#slWord', 'oldlink'); await t.click('#slMake'); await t.waitForSelector('#big:not(.hidden)'); await t.click('#bigClose');
+  require('child_process').execSync("npx wrangler d1 execute DB --local --command \"UPDATE shortlinks SET expires = '2000-01-01T00:00:00.000Z' WHERE word = 'oldlink'\"", { stdio: 'ignore' });
+  const old = await pg2.request.get(BASE + '/oldlink?site=home', { maxRedirects: 0 });
+  ok(old.status() === 404, 'a link older than 24 hours no longer works');
   await t.screenshot({ path: '/tmp/claude-0/s/399281964540/scratchpad/teacher.png', fullPage: true });
+  const tp = await mk(390, 844);
+  await tp.goto(BASE + '/teacher?site=home');
+  await tp.waitForSelector('#devForm:not(.hidden)');
+  await tp.fill('#devForm input', 'admin@example.org'); await tp.click('#devForm button'); await tp.waitForSelector('#home:not(.hidden)');
+  ok(await tp.evaluate(() => document.documentElement.scrollWidth) <= 390, 'teacher page fits a phone');
+  await tp.screenshot({ path: '/tmp/claude-0/s/399281964540/scratchpad/teacher-phone.png', fullPage: true });
+  await ctx2.close();
   await t.click('#outBtn'); await t.waitForSelector('#signin:not(.hidden)');
   ok(true, 'sign out');
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

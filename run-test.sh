@@ -11,5 +11,6 @@ node test-e2e.js; code=$?
 [ $code = 0 ] && { node test-buzz.js; code=$?; }
 [ $code = 0 ] && { node test-arcade.js; code=$?; }
 [ $code = 0 ] && { node test-home.js; code=$?; }
+[ $code = 0 ] && { SHOTS=/tmp/claude-0/s/399281964540/scratchpad/phone node test-phone.js; code=$?; }
 pkill -f "wrangler dev"
 exit $code

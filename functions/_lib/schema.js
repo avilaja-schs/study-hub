@@ -37,5 +37,7 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS live_picks (game_id TEXT, n INTEGER, sid TEXT, i INTEGER, PRIMARY KEY (game_id, n, sid))`,
   `CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)`,
   // small site settings (k = name): teacherTools = links on the private teacher page
-  `CREATE TABLE IF NOT EXISTS site (k TEXT PRIMARY KEY, v TEXT)`
+  `CREATE TABLE IF NOT EXISTS site (k TEXT PRIMARY KEY, v TEXT)`,
+  // short links avilasci.org/<word>; expires NULL = keep forever
+  `CREATE TABLE IF NOT EXISTS shortlinks (word TEXT PRIMARY KEY, url TEXT, tag TEXT, created TEXT, expires TEXT, hits INTEGER)`
 ];

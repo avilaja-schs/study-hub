@@ -28,7 +28,11 @@ assert n == 1, 'VERSION line not found'
 
 # --- page head ---
 rep('<title>Study Cards</title>', '<title>Study Cards · free flashcards, games and tests</title>\n'
-    '<meta name="description" content="Free study sets, flashcards, learn mode, matching, tests and live class games for teachers and students.">')
+    '<meta name="description" content="Free study sets, flashcards, learn mode, matching, tests and live class games for teachers and students.">\n'
+    # app icon: lets students add Study Cards to a Chromebook shelf or phone home screen
+    '<link rel="manifest" href="/manifest.webmanifest">\n<meta name="theme-color" content="#0a7584">\n'
+    '<link rel="icon" href="/icons/icon-192.png">\n<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">\n'
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Study Cards">')
 css = (HERE / 'src' / 'pub.css').read_text()
 rep('</style>', css + '\n</style>')
 
