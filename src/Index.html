@@ -4,11 +4,11 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Study Hub</title>
+<title>Study Cards</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
 <!--
-  STUDY HUB - the page (Index.html)
+  STUDY CARDS - the page (Index.html)
   ------------------------------------------------------------------
   One file: styles, then the page, then the code.
   - Students: join a class, then study each set with Flashcards, Learn,
@@ -840,7 +840,7 @@ function renderTop() {
   var langs = ['en', 'es', 'vi'].map(function (l) {
     return '<button type="button" data-act="lang" data-l="' + l + '" aria-pressed="' + (S.lang === l) + '" lang="' + l + '">' + { en: 'English', es: 'Español', vi: 'Tiếng Việt' }[l] + '</button>';
   }).join('');
-  $('#top').innerHTML = '<div class="row"><button class="brand" data-act="home" ' + (locked ? 'disabled' : '') + '><span aria-hidden="true">🌊</span> Study Hub</button>' +
+  $('#top').innerHTML = '<div class="row"><button class="brand" data-act="home" ' + (locked ? 'disabled' : '') + '><span aria-hidden="true">🌊</span> Study Cards</button>' +
     '<span class="spacer"></span>' + (S.boot && S.boot.isTeacher ? '<span class="tag">Teacher</span>' : '') +
     '<div class="seg" role="group" aria-label="Text size"><button type="button" data-act="size" data-d="-1" aria-label="' + esc(t('smaller')) + '" title="' + esc(t('smaller')) + '"' + (S.size <= 0 ? ' disabled' : '') + '>A−</button>' +
     '<button type="button" data-act="size" data-d="1" aria-label="' + esc(t('bigger')) + '" title="' + esc(t('bigger')) + '"' + (S.size >= 4 ? ' disabled' : '') + ' style="font-size:1.15em">A+</button></div>' +
@@ -856,7 +856,7 @@ function applySize() { document.documentElement.style.fontSize = SIZES[S.size] +
 function renderFoot() {
   var sv = S.boot && S.boot.version;
   var match = sv == null ? '' : (Number(sv) === VERSION ? ' · server v' + sv + ' match ✓' : ' · server v' + sv + ' ✗ does not match: paste both files and deploy a new version');
-  $('#foot').innerHTML = 'Study Hub · version ' + VERSION + match + ' · <span id="saveState">' + (S.saveState ? t(S.saveState) : '') + '</span>';
+  $('#foot').innerHTML = 'Study Cards · version ' + VERSION + match + ' · <span id="saveState">' + (S.saveState ? t(S.saveState) : '') + '</span>';
 }
 function setSave(state) { S.saveState = state; var el = $('#saveState'); if (el) el.textContent = state ? t(state) : ''; }
 
@@ -1684,7 +1684,7 @@ function drawCert() {
   g.fillStyle = '#2b2200';
   var line = (S.cert.period ? S.cert.period + '   ·   ' : '') + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   fitFont(g, line, 1000, 32, '500'); g.fillText(line, W / 2, 640);
-  g.fillStyle = '#50636b'; fitFont(g, 'Study Hub · Mr. Avila\'s Science', 900, 24, '400'); g.fillText('Study Hub · Mr. Avila\'s Science', W / 2, 705);
+  g.fillStyle = '#50636b'; fitFont(g, 'Study Cards · Mr. Avila\'s Science', 900, 24, '400'); g.fillText('Study Cards · Mr. Avila\'s Science', W / 2, 705);
   S.certCanvas = c;
   var img = $('#certImg'); if (img) img.src = c.toDataURL('image/png');
 }
@@ -1753,8 +1753,8 @@ function viewTeacher() {
         '<button class="btn danger small" data-act="classDelete" data-id="' + esc(c.classId) + '">🗑 Delete</button></div>';
     }).join('') + '</details>';
     h += '<div class="panel"><strong>Automatic report snapshots: ' + (td.autoReports ? '✅ On' : 'Off') + '</strong>' +
-      '<p class="muted" style="margin:4px 0 10px">When a set has a report day, Study Hub saves a copy of the class\'s progress as a new tab in your Sheet late that day (after 11 PM). ' +
-      (td.autoReports ? 'It checks every hour.' : 'Turn this on so it happens even if you don\'t open Study Hub that night. (Otherwise it happens the next time you open the dashboard.)') + '</p>' +
+      '<p class="muted" style="margin:4px 0 10px">When a set has a report day, Study Cards saves a copy of the class\'s progress as a new tab in your Sheet late that day (after 11 PM). ' +
+      (td.autoReports ? 'It checks every hour.' : 'Turn this on so it happens even if you don\'t open Study Cards that night. (Otherwise it happens the next time you open the dashboard.)') + '</p>' +
       '<button class="btn ' + (td.autoReports ? 'ghost' : '') + ' small" data-act="autoReports" data-v="' + (td.autoReports ? '0' : '1') + '">' + (td.autoReports ? 'Turn off' : 'Turn on') + '</button></div>';
   } else {
     var sl = sortSets(td.sets.filter(function (s) { return !s.archived; })), so = sortSets(td.sets.filter(function (s) { return s.archived; }));
@@ -1821,7 +1821,7 @@ function viewClass() {
     '<div class="panel"><div class="row"><div style="flex:1"><div class="muted">Class code</div><div class="code-show">' + esc(c.code) + '</div></div>' +
     '<button class="btn" data-act="projectCode">⛶ Show code on projector</button><button class="btn ghost small" data-act="newCode">New code</button></div>' +
     '<p>Students: open the link below, sign in with their school Google account, tap <strong>Join a class</strong> and type the code.</p>' +
-    '<div class="row"><input readonly value="' + esc(url) + '" id="appUrl" style="flex:1" aria-label="Study Hub link"><button class="btn ghost small" data-act="copyUrl">Copy link</button></div>' +
+    '<div class="row"><input readonly value="' + esc(url) + '" id="appUrl" style="flex:1" aria-label="Study Cards link"><button class="btn ghost small" data-act="copyUrl">Copy link</button></div>' +
     '<form class="row" data-form="periods" style="margin-top:12px"><label class="field" style="flex:1;margin:0"><span>Periods in this class (students pick one when they join; they can change it later)</span>' +
     '<input name="periods" value="' + esc(c.periods) + '" placeholder="e.g. 1, 2" maxlength="80"></label><button class="btn ghost small" type="submit" style="align-self:flex-end">Save periods</button></form></div>';
   h += pauseBarHTML(c.classId);
@@ -1987,7 +1987,7 @@ function applyFmt(cmd) {
   else document.execCommand(cmd);
   richSave(box);
 }
-// Turn whatever the browser put in the box into the few tags Study Hub keeps.
+// Turn whatever the browser put in the box into the few tags Study Cards keeps.
 function richClean(root) {
   var near = function (css) {
     var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(css || ''); if (!m || m[4] === '0') return '';
@@ -2333,7 +2333,7 @@ function viewLiveT() {
   var goal = v.settings.goal, here = v.players.filter(function (p) { return p.here; });
   h += '<h1 class="live-title">🎮 ' + esc(v.setTitle) + '</h1><p class="live-sub">' + esc(c.name) + (v.periods.length ? ' · Period ' + esc(v.periods.join(', ')) : '') + (isAlt(v) ? ' · 🤝 Wheel of Altruism: <strong>' + Math.min(v.settings.need, Math.max(1, v.teams.length || v.settings.need)) + '</strong> teams reach <strong>' + goal + '</strong>, every team at least <strong>' + v.settings.minAll + '</strong>, <strong>' + v.settings.misses + '</strong> misses end the game' : ' · First team to <strong>' + goal + '</strong> wins') + '</p>';
   if (v.phase === 'lobby') {
-    h += '<div class="panel live-join"><p class="live-step">Students: open <strong>Study Hub</strong> and tap <strong>🎮 Join live game</strong></p>' +
+    h += '<div class="panel live-join"><p class="live-step">Students: open <strong>Study Cards</strong> and tap <strong>🎮 Join live game</strong></p>' +
       '<p class="live-count">' + here.length + '</p><p>students joined</p>' + lobbyNames(v.players) +
       '<div class="row" style="justify-content:center"><button class="btn big" data-act="liveTeams"' + (here.length ? '' : ' disabled') + '>👥 Make random teams</button>' +
       '<button class="btn big ghost" data-act="liveOpenPick"' + (here.length ? '' : ' disabled') + '>🙋 Students pick teams</button></div></div>';
@@ -2455,14 +2455,14 @@ function viewBulk() {
       '<div class="table-wrap"><table class="report"><thead><tr><th>Import</th><th>Set</th><th>Cards</th><th>Folders</th><th>Give to classes</th></tr></thead><tbody>' +
       b.rows.map(function (r, i) {
         return '<tr' + (r.on ? '' : ' class="muted"') + '><td><input type="checkbox" data-b="on" data-i="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Import ' + esc(r.title) + '" style="width:22px;height:22px"></td>' +
-          '<td><strong>' + esc(r.title) + '</strong>' + (r.dupe ? '<br><span class="st closed">already in Study Hub</span>' : '') + '</td>' +
+          '<td><strong>' + esc(r.title) + '</strong>' + (r.dupe ? '<br><span class="st closed">already in Study Cards</span>' : '') + '</td>' +
           '<td>' + r.cards.length + (r.pics ? '<br><small>🖼 ' + r.pics + '</small>' : '') + (r.webPics ? '<br><small>🖼 ' + r.webPics + ' (copied when you import)</small>' : '') + '</td>' +
           '<td><input data-b="folders" data-i="' + i + '" value="' + esc(r.folders) + '" style="min-width:150px" aria-label="Folders for ' + esc(r.title) + '"></td>' +
           '<td><div class="chip-row">' + classes.map(function (c) { var on = r.classIds.indexOf(c.classId) >= 0;
             return '<button class="tog cls small-tog" data-act="bulkClass" data-i="' + i + '" data-v="' + esc(c.classId) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(c.name) + '</button>'; }).join('') + '</div></td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="savebar"><button class="btn big" data-act="bulkGo"' + (pick.length && !b.busy ? '' : ' disabled') + '>📥 Import ' + pick.length + ' sets</button>' +
-      '<span id="bulkMsg" class="muted" role="status">' + esc(b.msg || 'Folders: separate with commas. Sets marked "already in Study Hub" are unticked so you don\'t get doubles.') + '</span></div>';
+      '<span id="bulkMsg" class="muted" role="status">' + esc(b.msg || 'Folders: separate with commas. Sets marked "already in Study Cards" are unticked so you don\'t get doubles.') + '</span></div>';
   }
   return h + '</main>';
 }
@@ -2698,7 +2698,7 @@ var ACT = {
   },
   projectCode: function () {
     var c = tData().classes.filter(function (x) { return x.classId === S.classId; })[0];
-    modal('<div class="projector"><p style="font-size:1.4rem">Join <strong>' + esc(c.name) + '</strong></p><p>1. Open Study Hub · 2. Tap <strong>Join a class</strong> · 3. Type this code:</p><div class="code-show">' + esc(c.code) + '</div>' +
+    modal('<div class="projector"><p style="font-size:1.4rem">Join <strong>' + esc(c.name) + '</strong></p><p>1. Open Study Cards · 2. Tap <strong>Join a class</strong> · 3. Type this code:</p><div class="code-show">' + esc(c.code) + '</div>' +
       '<button class="btn" data-act="closeModal">Close</button></div>', { tone: 'wide' });
   },
   copyUrl: function () {
@@ -2835,7 +2835,7 @@ var ACT = {
       '<p class="muted" id="pauseEnd">Opens again: ' + esc(fmtDate(new Date(Date.now() + 36 * 3600000).toISOString())) + '</p>' +
       '<div class="row"><button class="btn danger" type="submit">⏸ Close now</button><button class="btn ghost" type="button" data-act="closeModal">Cancel</button></div></form>', { tone: 'bad' });
   },
-  endPause: function (el) { tCall('endPause', [el.getAttribute('data-v')], function () { render(); toast('Study Hub is open again ✓'); }); },
+  endPause: function (el) { tCall('endPause', [el.getAttribute('data-v')], function () { render(); toast('Study Cards is open again ✓'); }); },
   autoReports: function (el) { tCall('setAutoReports', [el.getAttribute('data-v') === '1'], function () { render(); toast('Saved ✓'); }); },
   renameFolder: function (el) {
     var old = el.getAttribute('data-v');

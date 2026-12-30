@@ -60,7 +60,7 @@ stopPoll = function () { _stopPoll(); if (S.view !== 'live' && S.view !== 'liveT
  * Sets (with pictures) are in the same form as Bulk import, so the file can be imported again.
  * Classes, students and progress are included as a record. */
 function pubBackup() {
-  var out = { app: 'Study Hub', backup: new Date().toISOString(), sets: [], classes: [], students: [], assign: [], progress: [] }, imgs = {}, n = 0;
+  var out = { app: 'Study Cards', backup: new Date().toISOString(), sets: [], classes: [], students: [], assign: [], progress: [] }, imgs = {}, n = 0;
   var bar = function (txt) { toast('⬇ ' + txt); };
   var get = function (part, offset) { return callRetry('exportPart', [part, offset]); };
   bar('Starting backup…');
@@ -79,7 +79,7 @@ function pubBackup() {
   }).then(function () {
     out.sets.forEach(function (s) { s.cards.forEach(function (c) { if (c.img && imgs[c.img]) c.img = imgs[c.img]; else delete c.img; }); });
     var blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'Study Hub backup ' + out.backup.slice(0, 10) + '.json';
+    a.href = URL.createObjectURL(blob); a.download = 'Study Cards backup ' + out.backup.slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     return callRetry('markBackup', []);
   }).then(function (td) { if (td) S.boot.teacher = td; render(); toast('✅ Backup saved: ' + out.sets.length + ' sets, ' + n + ' pictures, ' + out.students.length + ' students. Keep the file somewhere safe (like Google Drive).'); })

@@ -1,4 +1,4 @@
-# Study Hub (public version)
+# Study Cards (public version)
 
 Free flashcards, Learn, Match, tests, TEST PREP, live class games, Review today and printing, for any teacher.
 Runs on **Cloudflare Workers** (free; also works as Cloudflare Pages) with a **D1** database (free). Teachers and students sign in with Google.

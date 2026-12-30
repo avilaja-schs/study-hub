@@ -10,5 +10,6 @@ node test-kelp.js || exit 1
 node test-e2e.js; code=$?
 [ $code = 0 ] && { node test-buzz.js; code=$?; }
 [ $code = 0 ] && { node test-arcade.js; code=$?; }
+[ $code = 0 ] && { node test-home.js; code=$?; }
 pkill -f "wrangler dev"
 exit $code

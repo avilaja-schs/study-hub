@@ -235,7 +235,7 @@ viewLiveT = function () {
   if (v.phase === 'lobby') {
     var here = v.players.filter(function (p) { return p.here; });
     return h + '<h1 class="live-title">🔔 Quick Buzz' + (v.hasSet ? ': ' + esc(v.setTitle) : '') + '</h1><p class="live-sub">' + esc(c.name) + (v.periods.length ? ' · Period ' + esc(v.periods.join(', ')) : '') + (v.hasSet ? ' · ' + v.total + ' questions' : ' · questions asked out loud') + '</p>' +
-      '<div class="panel live-join"><p class="live-step">Students: open <strong>Study Hub</strong> and tap <strong>🎮 Join live game</strong></p><p class="live-count">' + here.length + '</p><p>students joined</p>' + lobbyNames(v.players) +
+      '<div class="panel live-join"><p class="live-step">Students: open <strong>Study Cards</strong> and tap <strong>🎮 Join live game</strong></p><p class="live-count">' + here.length + '</p><p>students joined</p>' + lobbyNames(v.players) +
       '<div class="row" style="justify-content:center">' + (teams
         ? '<button class="btn big" data-act="liveTeams"' + (here.length ? '' : ' disabled') + '>👥 Make random teams</button><button class="btn big ghost" data-act="liveOpenPick"' + (here.length ? '' : ' disabled') + '>🙋 Students pick teams</button>'
         : '<button class="btn big" data-act="liveGo"' + (here.length ? '' : ' disabled') + '>▶ Start</button>') + '</div></div></main>';

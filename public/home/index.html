@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr. Avila's Science · avilasci.org</title>
+<meta name="description" content="Free biology and marine biology labs, simulations and study tools by Mr. Avila, Silver Creek High.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a7584' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6'/%3E%3Cpath d='M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3'/%3E%3Cpath d='M7 15h10'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Colors match Study Cards: teal accent, dark ink, soft gray-green background */
+  :root { --bg: #f3f7f6; --ink: #10303b; --muted: #557481; --line: #d3e1e4; --accent: #0a7584; --bio: #2e7d4f; --gold: #f5c518; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Lexend, "Atkinson Hyperlegible", Verdana, sans-serif; }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .page { min-height: 100vh; display: flex; flex-direction: column; }
+  .wrap { max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 32px; }
+  @media (max-width: 600px) { .wrap { padding: 0 18px; } }
+
+  /* header */
+  header { background: var(--accent); color: #fff; }
+  header .wrap { padding-top: 14px; padding-bottom: 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .brand { color: #fff; text-decoration: none; display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 22px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  nav a { color: #fff; text-decoration: none; padding: 10px 14px; border-radius: 10px; font-weight: 500; min-height: 44px; display: inline-flex; align-items: center; }
+  nav a:hover { background: rgba(255,255,255,.14); }
+  nav a.cta { background: #fff; color: var(--accent); font-weight: 700; }
+  .langs { display: flex; gap: 2px; background: rgba(0,0,0,.18); border-radius: 12px; padding: 3px; margin-left: 6px; }
+  .langs button { font: inherit; font-size: 15px; border: 0; border-radius: 9px; padding: 8px 10px; min-height: 40px; background: transparent; color: #fff; cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: #fff; color: var(--accent); font-weight: 700; }
+
+  /* welcome */
+  main.wrap { padding-top: 44px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 36px; }
+  .kicker { margin: 0; font-weight: 700; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; font-size: 14px; }
+  .title-row { display: flex; gap: 14px; align-items: flex-start; }
+  h1 { margin: 6px 0 0; font-size: clamp(32px, 5vw, 52px); line-height: 1.12; max-width: 760px; }
+  .say { flex: none; margin-top: 12px; width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; }
+  .say.on { border-color: var(--accent); background: #dff1f3; }
+  .lead { margin: 12px 0 0; font-size: 20px; color: var(--muted); max-width: 720px; line-height: 1.5; }
+
+  /* class doors */
+  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .door { text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px; min-height: 230px; transition: transform .15s, box-shadow .15s; }
+  .door:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(16,48,59,.10); }
+  .door .ic { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; }
+  .door strong { font-size: 26px; }
+  .door .desc { color: var(--muted); font-size: 17px; line-height: 1.45; }
+  .door .go { margin-top: auto; font-weight: 700; }
+  .door.cards { background: #fffbe6; border-color: var(--gold); }
+  .door.cards .desc { color: #4a3b00; }
+  @media (prefers-reduced-motion: reduce) { .door { transition: none; } .door:hover { transform: none; } }
+
+  /* this week */
+  .week { background: #fff; border: 2px solid var(--line); border-radius: 20px; padding: 26px 28px; display: flex; flex-direction: column; gap: 16px; }
+  .week-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; }
+  .week h2 { margin: 0; font-size: 26px; }
+  .week-head span { color: var(--muted); }
+  .labs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .lab { text-decoration: none; color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-height: 64px; }
+  .lab:hover { border-color: var(--accent); }
+  .lab strong { font-size: 18px; }
+  .lab span { color: var(--accent); font-size: 15px; }
+
+  footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--muted); }
+  footer .wrap { padding-top: 20px; padding-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 15px; }
+  footer .links { display: flex; gap: 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/></svg>
+        avilasci
+      </a>
+      <nav aria-label="Main">
+        <a href="https://avilaja-schs.github.io/biology/" data-t="bio">Biology</a>
+        <a href="https://avilaja-schs.github.io/marine-biology/" data-t="mbio">Marine Biology</a>
+        <a class="cta" href="https://cards.avilasci.org/">Study Cards</a>
+        <div class="langs" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">English</button>
+          <button type="button" data-lang="es" aria-pressed="false">Español</button>
+          <button type="button" data-lang="vi" aria-pressed="false">Tiếng Việt</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <p class="kicker" data-t="kicker">Mr. Avila's Science · Silver Creek High</p>
+      <div class="title-row">
+        <h1 data-t="h1">Welcome! Pick your class to get started.</h1>
+        <button type="button" class="say" id="say" aria-label="Read aloud" title="Read aloud">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0a7584" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+      </div>
+      <p class="lead" data-t="lead">Practice labs, simulations and study tools. Everything works on a Chromebook or phone.</p>
+    </section>
+
+    <section class="doors" aria-label="Classes">
+      <a class="door" href="https://avilaja-schs.github.io/biology/">
+        <span class="ic" style="background:#e3f2e8"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2e7d4f" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 3-10 6"/><path d="M17 3c0 6-10 6-10 12s10 3 10 6"/><path d="M8 7h8M8 17h8"/></svg></span>
+        <strong data-t="bio">Biology</strong>
+        <span class="desc" data-t="bioDesc">Cells, genetics, ecology and how scientists ask questions.</span>
+        <span class="go" style="color:var(--bio)" data-t="bioGo">Go to Biology →</span>
+      </a>
+      <a class="door" href="https://avilaja-schs.github.io/marine-biology/">
+        <span class="ic" style="background:#dff1f3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0a7584" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1 5 0"/><path d="M2 13c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1 5 0"/><path d="M2 18c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1 5 0"/></svg></span>
+        <strong data-t="mbio">Marine Biology</strong>
+        <span class="desc" data-t="mbioDesc">Seawater, how the ocean moves, and the life it holds.</span>
+        <span class="go" style="color:var(--accent)" data-t="mbioGo">Go to Marine Biology →</span>
+      </a>
+      <a class="door cards" href="https://cards.avilasci.org/">
+        <span class="ic" style="background:var(--gold)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10303b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg></span>
+        <strong>Study Cards</strong>
+        <span class="desc" data-t="cardsDesc">Flashcards, Learn, Match, tests and live class games.</span>
+        <span class="go" style="color:var(--ink)" data-t="cardsGo">Sign in with Google →</span>
+      </a>
+    </section>
+
+    <section class="week" aria-labelledby="wk">
+      <div class="week-head">
+        <h2 id="wk" data-t="week">This week</h2>
+        <span data-t="weekSub">Labs we're using in class right now</span>
+      </div>
+      <!-- The server fills this list from the "This week" list on avilaja-schs.github.io.
+           The three below are only shown if GitHub can't be reached. -->
+      <div class="labs"><!--WEEK--><a class="lab" href="https://avilaja-schs.github.io/microscope/"><strong>Microscope 3D Lab</strong><span>Biology</span></a><a class="lab" href="https://avilaja-schs.github.io/seaweed-id/"><strong>Seaweed ID Lab</strong><span>Marine Biology</span></a><a class="lab" href="https://avilaja-schs.github.io/HAB/"><strong>Harmful Algal Blooms</strong><span>Marine Biology</span></a><!--/WEEK--></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>avilasci.org · <span data-t="foot">Free science tools by Mr. Avila</span></span>
+      <span class="links"><a href="/privacy.html" data-t="privacy">Privacy</a><a href="/teacher" data-t="teacher">Teacher sign in</a></span>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ---- Words in English, Spanish and Vietnamese (lab names stay as they are) ----
+var WORDS = {
+  en: { kicker: "Mr. Avila's Science · Silver Creek High", h1: 'Welcome! Pick your class to get started.',
+    lead: 'Practice labs, simulations and study tools. Everything works on a Chromebook or phone.',
+    bio: 'Biology', bioDesc: 'Cells, genetics, ecology and how scientists ask questions.', bioGo: 'Go to Biology →',
+    mbio: 'Marine Biology', mbioDesc: 'Seawater, how the ocean moves, and the life it holds.', mbioGo: 'Go to Marine Biology →',
+    cardsDesc: 'Flashcards, Learn, Match, tests and live class games.', cardsGo: 'Sign in with Google →',
+    week: 'This week', weekSub: "Labs we're using in class right now", foot: 'Free science tools by Mr. Avila',
+    privacy: 'Privacy', teacher: 'Teacher sign in', say: 'Read aloud' },
+  es: { kicker: 'Ciencias del Sr. Avila · Silver Creek High', h1: '¡Bienvenidos! Elige tu clase para empezar.',
+    lead: 'Laboratorios de práctica, simulaciones y herramientas de estudio. Todo funciona en un Chromebook o un teléfono.',
+    bio: 'Biología', bioDesc: 'Células, genética, ecología y cómo los científicos hacen preguntas.', bioGo: 'Ir a Biología →',
+    mbio: 'Biología Marina', mbioDesc: 'El agua de mar, cómo se mueve el océano y la vida que contiene.', mbioGo: 'Ir a Biología Marina →',
+    cardsDesc: 'Tarjetas, Aprender, Emparejar, pruebas y juegos en vivo con la clase.', cardsGo: 'Entrar con Google →',
+    week: 'Esta semana', weekSub: 'Los laboratorios que usamos en clase ahora', foot: 'Herramientas de ciencias gratis del Sr. Avila',
+    privacy: 'Privacidad', teacher: 'Entrada para el maestro', say: 'Leer en voz alta' },
+  vi: { kicker: 'Khoa học của thầy Avila · Silver Creek High', h1: 'Chào mừng! Hãy chọn lớp của em để bắt đầu.',
+    lead: 'Bài thực hành, mô phỏng và công cụ học tập. Mọi thứ đều dùng được trên Chromebook hoặc điện thoại.',
+    bio: 'Sinh học', bioDesc: 'Tế bào, di truyền, sinh thái học và cách các nhà khoa học đặt câu hỏi.', bioGo: 'Vào Sinh học →',
+    mbio: 'Sinh học biển', mbioDesc: 'Nước biển, cách đại dương chuyển động và sự sống trong đó.', mbioGo: 'Vào Sinh học biển →',
+    cardsDesc: 'Thẻ học, Học, Ghép cặp, bài kiểm tra và trò chơi trực tiếp cả lớp.', cardsGo: 'Đăng nhập bằng Google →',
+    week: 'Tuần này', weekSub: 'Các bài thực hành lớp mình đang dùng', foot: 'Công cụ khoa học miễn phí của thầy Avila',
+    privacy: 'Quyền riêng tư', teacher: 'Giáo viên đăng nhập', say: 'Đọc to' }
+};
+var VOICE = { en: 'en-US', es: 'es-US', vi: 'vi-VN' };
+// Class names under each lab in "This week"
+var CLASS_NAMES = { 'Biology': 'bio', 'Marine Biology': 'mbio' };
+var lang = 'en';
+try { lang = localStorage.getItem('avs-lang') || 'en'; } catch (e) {}
+if (!WORDS[lang]) lang = 'en';
+
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem('avs-lang', l); } catch (e) {}
+  document.documentElement.lang = l;
+  var w = WORDS[l];
+  document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = w[el.getAttribute('data-t')]; });
+  document.querySelectorAll('.lab span').forEach(function (el) {
+    var en = el.getAttribute('data-en') || el.textContent;
+    el.setAttribute('data-en', en);
+    el.textContent = CLASS_NAMES[en] ? w[CLASS_NAMES[en]] : en;
+  });
+  document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === l)); });
+  var say = document.getElementById('say');
+  say.setAttribute('aria-label', w.say); say.title = w.say;
+  stopTalking();
+}
+
+// ---- Read aloud: the welcome, the three doors and this week's labs ----
+function stopTalking() {
+  try { speechSynthesis.cancel(); } catch (e) {}
+  document.getElementById('say').classList.remove('on');
+}
+function readAloud() {
+  if (!('speechSynthesis' in window)) return;
+  if (speechSynthesis.speaking) { stopTalking(); return; }
+  var w = WORDS[lang];
+  var labs = Array.prototype.map.call(document.querySelectorAll('.lab strong'), function (s) { return s.textContent; });
+  var text = [w.h1, w.lead, w.bio + '. ' + w.bioDesc, w.mbio + '. ' + w.mbioDesc, 'Study Cards. ' + w.cardsDesc,
+    w.week + ': ' + labs.join(', ') + '.'].join(' ');
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = VOICE[lang]; u.rate = 0.9;
+  var v = speechSynthesis.getVoices().filter(function (x) { return x.lang && x.lang.replace('_', '-').indexOf(VOICE[lang].slice(0, 2)) === 0; })[0];
+  if (v) u.voice = v;
+  u.onend = u.onerror = stopTalking;
+  document.getElementById('say').classList.add('on');
+  speechSynthesis.speak(u);
+}
+
+document.getElementById('say').addEventListener('click', readAloud);
+document.querySelectorAll('[data-lang]').forEach(function (b) {
+  b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
+});
+setLang(lang);
+</script>
+</body>
+</html>

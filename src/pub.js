@@ -52,7 +52,7 @@ function pubJoinError(r) {
 /* ---------- welcome screen (nobody signed in) ---------- */
 VIEWS.welcome = function () {
   var b = S.boot || {};
-  var h = '<main class="wrap"><div class="hero"><h1>🌊 Study Hub</h1><p class="lead">' + t('welcome') + ' ' + sayBtn(t('welcome'), S.lang) + '</p></div>' +
+  var h = '<main class="wrap"><div class="hero"><h1>🌊 Study Cards</h1><p class="lead">' + t('welcome') + ' ' + sayBtn(t('welcome'), S.lang) + '</p></div>' +
     '<div class="welcome-grid"><section class="panel"><h2>🎒 ' + t('imStudent') + '</h2>' +
     '<p>' + t('stuSignIn') + ' ' + sayBtn(t('stuSignIn'), S.lang) + '</p><div id="gsiStu"></div>' +
     (b.devLogin ? '<form data-form="devLogin" data-role="student" style="margin-top:12px"><label class="field"><span>Test student sign-in (test computer only)</span><input name="email" type="email" required placeholder="student@example.org"></label><button class="btn ghost" type="submit">Sign in as test student</button></form>' : '') +

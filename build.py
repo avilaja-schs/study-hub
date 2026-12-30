@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the public (Cloudflare) page from the Study Hub page.
+"""Build the public (Cloudflare) page from the Study Cards page.
 
   python3 build.py [other Index.html]     (normally src/Index.html, the newest source)
 
@@ -27,7 +27,7 @@ s, n = re.subn(r'^var VERSION = \d+;', 'var VERSION = %d;' % PUBLIC_VERSION, s, 
 assert n == 1, 'VERSION line not found'
 
 # --- page head ---
-rep('<title>Study Hub</title>', '<title>Study Hub · free flashcards, games and tests</title>\n'
+rep('<title>Study Cards</title>', '<title>Study Cards · free flashcards, games and tests</title>\n'
     '<meta name="description" content="Free study sets, flashcards, learn mode, matching, tests and live class games for teachers and students.">')
 css = (HERE / 'src' / 'pub.css').read_text()
 rep('</style>', css + '\n</style>')
@@ -73,14 +73,14 @@ rep("Save periods</button></form></div>';", "Save periods</button></form>' + pub
 rep("</strong><br><small class=\"muted\">' + esc(st.email) + '</small></td>'", "</strong><br><small class=\"muted\">' + esc(st.gmail || '') + '</small></td>'")
 
 # --- Google-Sheet words -> public words ---
-rep("Mr. Avila\\'s Science' + (pr.layout === 'test'", "Study Hub' + (pr.layout === 'test'")
-rep("fitFont(g, 'Study Hub · Mr. Avila\\'s Science', 900, 24, '400'); g.fillText('Study Hub · Mr. Avila\\'s Science', W / 2, 705);",
-    "fitFont(g, 'Study Hub', 900, 24, '400'); g.fillText('Study Hub', W / 2, 705);")
+rep("Mr. Avila\\'s Science' + (pr.layout === 'test'", "Study Cards' + (pr.layout === 'test'")
+rep("fitFont(g, 'Study Cards · Mr. Avila\\'s Science', 900, 24, '400'); g.fillText('Study Cards · Mr. Avila\\'s Science', W / 2, 705);",
+    "fitFont(g, 'Study Cards', 900, 24, '400'); g.fillText('Study Cards', W / 2, 705);")
 rep("saves a copy of the class\\'s progress as a new tab in your Sheet late that day (after 11 PM). ",
     "saves a copy of the class\\'s progress late that day (after 11 PM); download it from the class page. ")
-rep("(td.autoReports ? 'It checks every hour.' : 'Turn this on so it happens even if you don\\'t open Study Hub that night. (Otherwise it happens the next time you open the dashboard.)') + '</p>' +\n"
+rep("(td.autoReports ? 'It checks every hour.' : 'Turn this on so it happens even if you don\\'t open Study Cards that night. (Otherwise it happens the next time you open the dashboard.)') + '</p>' +\n"
     "      '<button class=\"btn ' + (td.autoReports ? 'ghost' : '') + ' small\" data-act=\"autoReports\" data-v=\"' + (td.autoReports ? '0' : '1') + '\">' + (td.autoReports ? 'Turn off' : 'Turn on') + '</button></div>';",
-    "'It is saved the next time you open Study Hub after that.</p></div>';")
+    "'It is saved the next time you open Study Cards after that.</p></div>';")
 rep("var r = S.report, url = S.boot.appUrl || '';", "var r = S.report, url = location.origin + '/';")
 rep("' (new tab in your Sheet).'", "' (see Reports below).'")
 rep("'📸 Progress snapshot will be saved as a new Sheet tab late on '", "'📸 Progress snapshot will be saved late on '")

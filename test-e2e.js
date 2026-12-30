@@ -1,4 +1,4 @@
-// End-to-end test of the public Study Hub on a local Cloudflare server (npx wrangler pages dev --port 8788).
+// End-to-end test of the public Study Cards on a local Cloudflare server (npx wrangler pages dev --port 8788).
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8788';
 let fails = 0;

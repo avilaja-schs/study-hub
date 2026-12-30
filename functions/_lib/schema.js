@@ -1,4 +1,4 @@
-// Database tables for the public Study Hub (Cloudflare D1 = SQLite).
+// Database tables for the public Study Cards (Cloudflare D1 = SQLite).
 // Every teacher's data has a teacher id ("tid"), so teachers only ever see their own classes and sets.
 // Students have no account: a random secret "token" kept in their browser, plus a "login code" to use another device.
 // Changes to tables that already exist online (each is tried once per server start; "already done" errors are ignored)
@@ -35,5 +35,7 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS arcade (game_id TEXT, sid TEXT, name TEXT, period TEXT, score INTEGER, r INTEGER, w INTEGER, help INTEGER, last INTEGER, data TEXT, at INTEGER, PRIMARY KEY (game_id, sid))`,
   // Quick Buzz "Everyone answers": each student's secret pick (i = which choice)
   `CREATE TABLE IF NOT EXISTS live_picks (game_id TEXT, n INTEGER, sid TEXT, i INTEGER, PRIMARY KEY (game_id, n, sid))`,
-  `CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)`
+  `CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)`,
+  // small site settings (k = name): teacherTools = links on the private teacher page
+  `CREATE TABLE IF NOT EXISTS site (k TEXT PRIMARY KEY, v TEXT)`
 ];
