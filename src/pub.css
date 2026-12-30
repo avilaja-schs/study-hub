@@ -62,3 +62,21 @@ html[data-theme="dark"] .chip.pubc { background: #12324a; color: #b3dcff; }
 .esc-row.big .arc-bar { font-size: 1.5rem; } .esc-row.big .arc-crew { font-size: 1.3rem; } .esc-depth { font-size: 1.6rem; margin: 0 0 12px; } .esc-depth strong { font-size: 2.6rem; }
 .arc-sys { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 #arcLevel[hidden], #arcSteal[hidden], #arcHide[hidden] { display: none; }
+
+/* arcade games: movement (turned off for people who ask for less motion) */
+.dive { position: relative; overflow: hidden; } .dive > *:not(.seabub) { position: relative; }
+.seabub { position: absolute; inset: 0; pointer-events: none; } .seabub i { position: absolute; bottom: -24px; aspect-ratio: 1; border: 2px solid rgba(255,255,255,.4); border-radius: 50%; animation: seaUp 8s linear infinite; }
+@keyframes seaUp { to { transform: translate(14px, -420px); opacity: 0; } }
+.chest svg { overflow: visible; } .chest:not(:disabled) svg { animation: chestBob 1.8s ease-in-out infinite; } .chest:nth-child(2):not(:disabled) svg { animation-delay: -.6s; } .chest:nth-child(3):not(:disabled) svg { animation-delay: -1.2s; }
+@keyframes chestBob { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-3deg) translateY(-4px); } 86% { transform: rotate(3deg) translateY(-4px); } }
+.lid { transform-box: fill-box; transform-origin: bottom; animation: lidUp .45s cubic-bezier(.3,1.6,.5,1) both; } @keyframes lidUp { from { transform: scaleY(-.6); } }
+.pearl { animation: pearlUp .8s cubic-bezier(.3,1.3,.5,1) both; } @keyframes pearlUp { from { transform: translateY(26px); opacity: 0; } 45% { transform: translate(var(--x), -34px); opacity: 1; } }
+.glow { opacity: 0; transform-box: fill-box; transform-origin: center; animation: glowOut 1s ease-out; } @keyframes glowOut { from { opacity: .9; transform: scale(.2); } to { opacity: 0; transform: scale(1.7); } }
+.puff { opacity: 0; animation: puffUp 1.1s ease-out; } @keyframes puffUp { from { opacity: 1; } to { opacity: 0; transform: translateY(-50px); } }
+.subbob { animation: subBob 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; } @keyframes subBob { 50% { transform: translateY(-7px) rotate(-1.5deg); } }
+.prop { transform-box: fill-box; transform-origin: center; animation: propSpin .35s linear infinite alternate; } @keyframes propSpin { to { transform: scaleY(.25); } }
+.beam { opacity: .22; animation: beamGlow 2.6s ease-in-out infinite; } @keyframes beamGlow { 50% { opacity: .38; } }
+.subbub { animation: subBub 2.5s linear infinite; } @keyframes subBub { from { transform: none; opacity: .9; } to { transform: translate(44px, -52px); opacity: 0; } }
+.subfish { animation: fishBy 24s linear infinite; } @keyframes fishBy { from { transform: translateX(-420px); } to { transform: translateX(560px); } }
+.arc-bar.zap { animation: zap .7s ease-out; } @keyframes zap { 30% { transform: scale(1.03); filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .seabub i, .chest svg, .lid, .pearl, .glow, .puff, .subbob, .prop, .beam, .subbub, .subfish, .arc-bar.zap { animation: none !important; } }

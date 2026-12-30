@@ -450,6 +450,24 @@ html[data-theme="dark"] .chip.pubc { background: #12324a; color: #b3dcff; }
 .arc-sys { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 #arcLevel[hidden], #arcSteal[hidden], #arcHide[hidden] { display: none; }
 
+/* arcade games: movement (turned off for people who ask for less motion) */
+.dive { position: relative; overflow: hidden; } .dive > *:not(.seabub) { position: relative; }
+.seabub { position: absolute; inset: 0; pointer-events: none; } .seabub i { position: absolute; bottom: -24px; aspect-ratio: 1; border: 2px solid rgba(255,255,255,.4); border-radius: 50%; animation: seaUp 8s linear infinite; }
+@keyframes seaUp { to { transform: translate(14px, -420px); opacity: 0; } }
+.chest svg { overflow: visible; } .chest:not(:disabled) svg { animation: chestBob 1.8s ease-in-out infinite; } .chest:nth-child(2):not(:disabled) svg { animation-delay: -.6s; } .chest:nth-child(3):not(:disabled) svg { animation-delay: -1.2s; }
+@keyframes chestBob { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-3deg) translateY(-4px); } 86% { transform: rotate(3deg) translateY(-4px); } }
+.lid { transform-box: fill-box; transform-origin: bottom; animation: lidUp .45s cubic-bezier(.3,1.6,.5,1) both; } @keyframes lidUp { from { transform: scaleY(-.6); } }
+.pearl { animation: pearlUp .8s cubic-bezier(.3,1.3,.5,1) both; } @keyframes pearlUp { from { transform: translateY(26px); opacity: 0; } 45% { transform: translate(var(--x), -34px); opacity: 1; } }
+.glow { opacity: 0; transform-box: fill-box; transform-origin: center; animation: glowOut 1s ease-out; } @keyframes glowOut { from { opacity: .9; transform: scale(.2); } to { opacity: 0; transform: scale(1.7); } }
+.puff { opacity: 0; animation: puffUp 1.1s ease-out; } @keyframes puffUp { from { opacity: 1; } to { opacity: 0; transform: translateY(-50px); } }
+.subbob { animation: subBob 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; } @keyframes subBob { 50% { transform: translateY(-7px) rotate(-1.5deg); } }
+.prop { transform-box: fill-box; transform-origin: center; animation: propSpin .35s linear infinite alternate; } @keyframes propSpin { to { transform: scaleY(.25); } }
+.beam { opacity: .22; animation: beamGlow 2.6s ease-in-out infinite; } @keyframes beamGlow { 50% { opacity: .38; } }
+.subbub { animation: subBub 2.5s linear infinite; } @keyframes subBub { from { transform: none; opacity: .9; } to { transform: translate(44px, -52px); opacity: 0; } }
+.subfish { animation: fishBy 24s linear infinite; } @keyframes fishBy { from { transform: translateX(-420px); } to { transform: translateX(560px); } }
+.arc-bar.zap { animation: zap .7s ease-out; } @keyframes zap { 30% { transform: scale(1.03); filter: brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .seabub i, .chest svg, .lid, .pearl, .glow, .puff, .subbob, .prop, .beam, .subbub, .subfish, .arc-bar.zap { animation: none !important; } }
+
 </style>
 </head>
 <body>
@@ -4095,44 +4113,74 @@ function kelpLoop() {
     kelpDraw(g, a, reducedMotion() ? 0 : now / 1000); requestAnimationFrame(frame);
   })(last);
 }
+// Extra movement, drawing only (the rules are in kelp-engine.js): pops, bites, bubbles, fish, "+20" shells
+function kelpFx(a, t0) {
+  var s = a.st, f = a.fx || (a.fx = { bits: [], words: [], prev: [], hp: s.health, sh: s.shells, at: t0, shake: 0 }), dt = Math.min(0.1, Math.max(0, t0 - f.at)); f.at = t0; f.shake = Math.max(0, f.shake - dt * 2);
+  f.prev.forEach(function (b) {
+    if (s.bugs.indexOf(b) >= 0) return; var q = kelpPos(Math.min(b.d, KELP.length)), c = { purple: '#a56be0', fast: '#d98af0', red: '#e0606e' }[b.k], n;
+    if (b.hp <= 0) { for (n = 0; n < 12; n++) f.bits.push({ x: q[0], y: q[1], vx: Math.cos(n * 0.52) * (60 + n % 3 * 35), vy: Math.sin(n * 0.52) * (60 + n % 3 * 35) - 20, l: 0.6, r: 3 + n % 3, c: n % 4 ? c : '#fff' }); }
+    else for (n = 0; n < 8; n++) f.bits.push({ x: 715 + n * 5, y: 325 - n % 3 * 12, vx: n * 8 - 30, vy: -40 - n * 5, l: 0.8, r: 4, c: '#a3bd3c' });
+  });
+  f.prev = s.bugs.slice(); if (s.health < f.hp) f.shake = 1; f.hp = s.health;
+  if (s.shells > f.sh) f.words.push({ s: '+' + (s.shells - f.sh) + ' 🐚', l: 1.3 }); f.sh = s.shells;
+  f.bits.forEach(function (b) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 60 * dt; b.l -= dt; }); f.bits = f.bits.filter(function (b) { return b.l > 0; }).slice(-200);
+  f.words.forEach(function (w) { w.l -= dt; }); f.words = f.words.filter(function (w) { return w.l > 0; }).slice(-3); return f;
+}
+function kelpSway(t0, i, k, fx) { return Math.sin(t0 * 1.3 + i + k * 0.6) * k * 0.9 + (fx && fx.shake ? Math.sin(t0 * 40 + i) * fx.shake * k * 0.7 : 0); }
+function kelpFish(g, x, y, dir, size, c, t0) { g.save(); g.translate(x, y); g.scale(dir * size, size); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 15, 6.5, 0, 0, 7); g.fill(); var w = Math.sin(t0 * 9 + y) * 4; g.beginPath(); g.moveTo(-12, 0); g.lineTo(-23, -7 + w); g.lineTo(-23, 7 + w); g.closePath(); g.fill(); g.restore(); }
 function kelpDraw(g, a, t0) {
-  var s = a.st, i, k; g.fillStyle = '#1c6f8c'; g.fillRect(0, 0, KELP.W, KELP.H);
-  g.fillStyle = 'rgba(255,255,255,.07)'; for (i = 0; i < 5; i++) { g.beginPath(); g.moveTo(60 + i * 170, 0); g.lineTo(130 + i * 170, 0); g.lineTo(40 + i * 170, KELP.H); g.lineTo(-60 + i * 170, KELP.H); g.fill(); }
+  var s = a.st, i, k, fx = t0 ? kelpFx(a, t0) : null, sea = g.createLinearGradient(0, 0, 0, KELP.H); sea.addColorStop(0, '#2585a5'); sea.addColorStop(1, '#155a75'); g.fillStyle = sea; g.fillRect(0, 0, KELP.W, KELP.H);
+  g.fillStyle = 'rgba(255,255,255,.07)'; for (i = 0; i < 5; i++) { var sway = Math.sin(t0 * 0.5 + i) * 18; g.beginPath(); g.moveTo(60 + i * 170 + sway, 0); g.lineTo(130 + i * 170 + sway, 0); g.lineTo(40 + i * 170, KELP.H); g.lineTo(-60 + i * 170, KELP.H); g.fill(); }
+  if (fx) {
+    for (i = 0; i < 6; i++) { var dir = i % 2 ? -1 : 1, fxX = ((t0 * (16 + i * 4) + i * 170) % 900) - 50; kelpFish(g, dir > 0 ? fxX : KELP.W - fxX, 34 + i * 74 + Math.sin(t0 + i) * 6, dir, 0.8, 'rgba(190,232,245,.28)', t0); }
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; for (i = 0; i < 14; i++) { var up = (t0 * (18 + i % 5 * 6) + i * 61) % 480; g.beginPath(); g.arc((i * 137) % KELP.W + Math.sin(t0 * 1.5 + i) * 6, KELP.H - up, 2 + i % 3, 0, 7); g.stroke(); }
+  }
   g.lineJoin = g.lineCap = 'round'; [['#a88b57', 48], ['#dcc48d', 40]].forEach(function (c) { g.strokeStyle = c[0]; g.lineWidth = c[1]; g.beginPath(); KELP.path.forEach(function (p, j) { if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); });
   // the kelp forest: 10 plants; each stands for 2 kelp points
   for (i = 0; i < 10; i++) {
     var x = 712 + (i % 5) * 19, base = i < 5 ? 262 : 444, tall = s.health >= i * 2 + 1 ? (i < 5 ? 225 : 160) : 14;
-    g.strokeStyle = '#5b7a1e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, base); for (k = 1; k <= 8; k++) g.lineTo(x + Math.sin(t0 * 1.3 + i + k * 0.6) * k * 0.9, base - tall * k / 8); g.stroke();
-    if (tall > 20) for (k = 2; k <= 8; k++) { var kx = x + Math.sin(t0 * 1.3 + i + k * 0.6) * k * 0.9, ky = base - tall * k / 8; g.fillStyle = k % 2 ? '#8aa62f' : '#a3bd3c'; g.beginPath(); g.ellipse(kx + (k % 2 ? 8 : -8), ky, 10, 4, k % 2 ? -0.4 : 0.4, 0, 7); g.fill(); }
+    g.strokeStyle = '#5b7a1e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, base); for (k = 1; k <= 8; k++) g.lineTo(x + kelpSway(t0, i, k, fx), base - tall * k / 8); g.stroke();
+    if (tall > 20) for (k = 2; k <= 8; k++) { var kx = x + kelpSway(t0, i, k, fx), ky = base - tall * k / 8; g.fillStyle = k % 2 ? '#8aa62f' : '#a3bd3c'; g.beginPath(); g.ellipse(kx + (k % 2 ? 8 : -8), ky, 10, 4, k % 2 ? -0.4 : 0.4, 0, 7); g.fill(); }
   }
   if (a.pad !== null) { var sel = KELP.pads[a.pad], tw = s.towers[a.pad]; g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(sel[0], sel[1], tw ? kelpRange(tw) : 100, 0, 7); g.fill(); }
-  Object.keys(s.towers).forEach(function (p) { var q = KELP.pads[p]; kelpSprite(g, s.towers[p].k, q[0], q[1], t0); });
+  Object.keys(s.towers).forEach(function (p) { var q = KELP.pads[p], x = q[0], y = q[1], h = t0 && s.hits.filter(function (h) { return h.from === q; })[0];
+    if (h) { var far = Math.hypot(h.to[0] - x, h.to[1] - y) || 1, push = Math.sin((s.t - h.t) / 0.25 * Math.PI) * 13; x += (h.to[0] - x) / far * push; y += (h.to[1] - y) / far * push; }   // jump toward the urchin
+    kelpSprite(g, s.towers[p].k, x, y + (t0 ? Math.sin(t0 * 1.8 + Number(p)) * 2 : 0), t0, s.towers[p].lv); });
   s.bugs.forEach(function (b) {
     var q = kelpPos(b.d), r = { purple: 12, fast: 9, red: 18 }[b.k], c = { purple: '#6b2fa0', fast: '#b04fd8', red: '#a3202e' }[b.k];
-    g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); for (var j = 0; j < 16; j++) { var an = j * Math.PI / 8 + b.d / 30; g.moveTo(q[0], q[1]); g.lineTo(q[0] + Math.cos(an) * r * 1.6, q[1] + Math.sin(an) * r * 1.6); } g.stroke();
+    g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); for (var j = 0; j < 16; j++) { var an = j * Math.PI / 8 + b.d / 30; g.moveTo(q[0], q[1]); g.lineTo(q[0] + Math.cos(an) * r * 1.6, q[1] + Math.sin(an) * r * (1.6 + (t0 ? Math.sin(t0 * 7 + j * 1.9) * 0.14 : 0))); } g.stroke();
     g.fillStyle = c; g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(q[0] - r * .35, q[1] - 2, r * .24, 0, 7); g.arc(q[0] + r * .35, q[1] - 2, r * .24, 0, 7); g.fill();
     if (b.hp < b.max) { g.fillStyle = '#00000088'; g.fillRect(q[0] - 16, q[1] - r * 1.6 - 9, 32, 5); g.fillStyle = '#7be08a'; g.fillRect(q[0] - 16, q[1] - r * 1.6 - 9, 32 * Math.max(0, b.hp / b.max), 5); }
   });
-  s.hits.forEach(function (h) { g.strokeStyle = { star: '#ffb14a', diver: '#fff27a', otter: '#ffffff' }[h.k]; g.lineWidth = h.k === 'otter' ? 5 : 3; g.globalAlpha = 1 - (s.t - h.t) / 0.25; g.beginPath(); g.moveTo(h.from[0], h.from[1]); g.lineTo(h.to[0], h.to[1]); g.stroke(); g.globalAlpha = 1; });
+  s.hits.forEach(function (h) { g.strokeStyle = { star: '#ffb14a', diver: '#fff27a', otter: '#ffffff' }[h.k]; g.lineWidth = h.k === 'otter' ? 5 : 3; g.globalAlpha = 1 - (s.t - h.t) / 0.25; g.beginPath(); g.moveTo(h.from[0], h.from[1]); g.lineTo(h.to[0], h.to[1]); g.stroke(); g.beginPath(); g.arc(h.to[0], h.to[1], 6 + (s.t - h.t) * 70, 0, 7); g.stroke(); g.globalAlpha = 1; });
+  if (!fx) return; fx.bits.forEach(function (b) { g.globalAlpha = Math.min(1, b.l * 2); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  g.font = '800 30px sans-serif'; g.textAlign = 'center'; fx.words.forEach(function (w) { g.globalAlpha = Math.min(1, w.l * 1.6); g.strokeStyle = '#0d3b4d'; g.lineWidth = 6; g.fillStyle = '#ffe14d'; var y = 60 + w.l * 45; g.strokeText(w.s, 400, y); g.fillText(w.s, 400, y); }); g.globalAlpha = 1;
 }
-function kelpSprite(g, k, x, y, t0) {
-  var i; g.save(); g.translate(x, y);
-  if (k === 'star') { g.rotate(t0 * 0.3); g.strokeStyle = '#e8762c'; g.lineWidth = 6; g.beginPath(); for (i = 0; i < 16; i++) { g.moveTo(0, 0); g.lineTo(Math.cos(i * Math.PI / 8) * 23, Math.sin(i * Math.PI / 8) * 23); } g.stroke(); g.fillStyle = '#f7a14f'; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.fill(); }
+function kelpSprite(g, k, x, y, t0, lv) {
+  var i; g.save(); g.translate(x, y); if (lv > 1) { g.strokeStyle = lv > 2 ? '#ffe14d' : 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 29 + (t0 ? Math.sin(t0 * 3) * 1.5 : 0), 0, 7); g.stroke(); }
+  if (k === 'star') { g.rotate(t0 * 0.3); g.strokeStyle = '#e8762c'; g.lineWidth = 6; g.beginPath(); for (i = 0; i < 16; i++) { var an = i * Math.PI / 8, cv = t0 ? Math.sin(t0 * 2.4 + i) * 0.16 : 0; g.moveTo(0, 0); g.quadraticCurveTo(Math.cos(an) * 13, Math.sin(an) * 13, Math.cos(an + cv) * 24, Math.sin(an + cv) * 24); } g.stroke(); g.fillStyle = '#f7a14f'; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.fill(); }
   if (k === 'otter') { g.fillStyle = '#6b4426'; g.beginPath(); g.arc(-13, -14, 6, 0, 7); g.arc(13, -14, 6, 0, 7); g.arc(0, 0, 21, 0, 7); g.fill(); g.fillStyle = '#d8b48a'; g.beginPath(); g.ellipse(0, 6, 15, 12, 0, 0, 7); g.fill(); g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(-8, -4, 3, 0, 7); g.arc(8, -4, 3, 0, 7); g.ellipse(0, 3, 5, 3.5, 0, 0, 7); g.fill(); g.strokeStyle = '#1b1b1b'; g.lineWidth = 1.2; g.beginPath(); [-1, 1].forEach(function (d) { g.moveTo(d * 8, 7); g.lineTo(d * 22, 4); g.moveTo(d * 8, 9); g.lineTo(d * 22, 10); }); g.stroke(); }
   if (k === 'diver') { g.fillStyle = '#f2c230'; g.fillRect(-19, -8, 9, 28); g.fillStyle = '#20272e'; g.beginPath(); g.arc(0, 0, 19, 0, 7); g.fill(); g.fillStyle = '#f1c9a5'; g.beginPath(); g.ellipse(2, 2, 13, 12, 0, 0, 7); g.fill(); g.fillStyle = '#7fd4ee'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.rect(-9, -8, 22, 11); g.fill(); g.stroke(); g.fillStyle = '#444'; g.beginPath(); g.arc(2, 9, 5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; for (i = 0; i < 3; i++) { g.beginPath(); g.arc(14 + i * 3, -14 - ((t0 * 14 + i * 9) % 26), 2.5 + i, 0, 7); g.fill(); } }
   g.restore();
 }
 
 /* ---------- Treasure Dive ---------- */
-function arcTreasureHTML() { return '<div class="arc-stats"><span>🦪 ' + t('arcPearls') + ' <strong id="pN"></strong></span><span id="pLeft"></span></div><div class="dive"><div id="chests"></div><p class="arc-note big" id="pNote" role="status"></p></div>'; }
+function seaBubbles() { for (var i = 0, h = ''; i < 12; i++) h += '<i style="left:' + (i * 37 + 5) % 97 + '%;width:' + (6 + i % 4 * 4) + 'px;animation-delay:-' + i * 0.9 + 's;animation-duration:' + (7 + i % 5) + 's"></i>'; return '<div class="seabub" aria-hidden="true">' + h + '</div>'; }
+function arcTreasureHTML() { return '<div class="arc-stats"><span>🦪 ' + t('arcPearls') + ' <strong id="pN"></strong></span><span id="pLeft"></span></div><div class="dive">' + seaBubbles() + '<div id="chests"></div><p class="arc-note big" id="pNote" role="status"></p></div>'; }
 function chestSVG(open, kind) {
-  return '<svg viewBox="0 0 120 100" aria-hidden="true">' + (open ? '<path d="M14 40L22 8H98L106 40Z" fill="#8a5426" stroke="#3b2210" stroke-width="4"/><path d="M18 44H102V52H18z" fill="#3b2210"/>' + (kind === 'empty' ? '' : [[36, 40], [52, 34], [68, 38], [84, 42], [60, 46], [44, 48], [76, 48]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (kind === 'big' ? 12 : 8) + '" fill="#fdf6ff" stroke="#b9a3c9" stroke-width="2"/>'; }).join('')) : '<path d="M12 46C12 20 28 12 60 12S108 20 108 46Z" fill="#a4672f" stroke="#3b2210" stroke-width="4"/>') +
+  return '<svg viewBox="0 0 120 100" aria-hidden="true">' + (open ? '<path class="lid" d="M14 40L22 8H98L106 40Z" fill="#8a5426" stroke="#3b2210" stroke-width="4"/><path d="M18 44H102V52H18z" fill="#3b2210"/>' + (kind === 'empty' ? '<g fill="#d9f3ff" stroke="#fff">' + [40, 60, 80].map(function (x, i) { return '<circle class="puff" style="animation-delay:' + i * 0.15 + 's" cx="' + x + '" cy="40" r="' + (5 + i) + '"/>'; }).join('') + '</g>' : '<circle class="glow" cx="60" cy="40" r="44" fill="#ffe98a"/>') + (kind === 'empty' ? '' : [[36, 40], [52, 34], [68, 38], [84, 42], [60, 46], [44, 48], [76, 48]].map(function (p, i) { return '<circle class="pearl" style="--x:' + (p[0] - 60) * 0.5 + 'px;animation-delay:' + i * 0.05 + 's" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (kind === 'big' ? 12 : 8) + '" fill="#fdf6ff" stroke="#b9a3c9" stroke-width="2"/>'; }).join('')) : '<path d="M12 46C12 20 28 12 60 12S108 20 108 46Z" fill="#a4672f" stroke="#3b2210" stroke-width="4"/>') +
     '<rect x="12" y="46" width="96" height="44" rx="4" fill="#a4672f" stroke="#3b2210" stroke-width="4"/><path d="M30 48V88M90 48V88" stroke="#e2b23c" stroke-width="7"/><rect x="50" y="40" width="20" height="22" rx="4" fill="#e2b23c" stroke="#3b2210" stroke-width="3"/></svg>';
 }
 function arcChests() {
   var q = ARC.q, on = q && q.state === 'chest'; arcSet('chests', [0, 1, 2].map(function (i) { var mine = q && q.chest === i; return '<button class="chest' + (mine ? ' mine' : '') + '" data-act="arcChest" data-i="' + i + '"' + (on ? '' : ' disabled') + ' aria-label="' + esc(t('arcChestN', { n: i + 1 })) + '">' + chestSVG(mine && q.got, q && q.got && q.got.kind) + '</button>'; }).join(''));
 }
-function arcTreasurePaint() { var a = ARC, q = a.q; arcChests(); arcSet('pN', String(a.pearls)); arcSet('pLeft', a.live ? '' : t('arcLeft', { n: Math.max(0, ARC_SOLO_Q - a.r - a.w) })); arcSet('pNote', esc(a.note || (q && q.state === 'chest' ? t('arcChest') : t('arcAnswerFirst')))); }
+// the pearl number counts up or down to its new value
+function arcCount(id, to) {
+  var el = $('#' + id); if (!el) return; var first = !el.textContent, from = Number(el.getAttribute('data-n')); if (!first && from === to) return; el.setAttribute('data-n', to);
+  if (first || reducedMotion()) { el.textContent = to; return; }
+  var t1 = performance.now(); (function f(now) { if (!document.body.contains(el) || el.getAttribute('data-n') !== String(to)) return; var p = Math.min(1, Math.max(0, (now - t1) / 700)); el.textContent = Math.round(from + (to - from) * p); if (p < 1) requestAnimationFrame(f); })(t1);
+}
+function arcTreasurePaint() { var a = ARC, q = a.q; arcChests(); arcCount('pN', a.pearls); arcSet('pLeft', a.live ? '' : t('arcLeft', { n: Math.max(0, ARC_SOLO_Q - a.r - a.w) })); arcSet('pNote', esc(a.note || (q && q.state === 'chest' ? t('arcChest') : t('arcAnswerFirst')))); }
 function arcOpen(i) {
   var a = ARC, q = a.q; if (!q || q.state !== 'chest' || a.busy || arcOver()) return; q.chest = i; a.busy = true;
   var show = function (got) {
@@ -4160,13 +4208,20 @@ function arcSubHTML() {   // the ocean from 800 m up to the surface; #subY moves
   return '<div class="sub-box"><svg viewBox="0 0 420 430" role="img" aria-label="' + esc(t('arcEscape')) + '"><rect x="-900" width="2220" height="430" fill="#bfe6f5"/>' +
     [['#3fa3c7', 50], ['#1f7ea6', 140], ['#125a80', 230], ['#0a3856', 320]].map(function (b) { return '<rect x="-900" y="' + b[1] + '" width="2220" height="' + (430 - b[1]) + '" fill="' + b[0] + '"/>'; }).join('') + '<path d="M-884 50' + 'q26-14 52 0t52 0'.repeat(21) + '" fill="none" stroke="#fff" stroke-width="5"/>' +
     [0, 200, 400, 600, 800].map(function (d) { return '<text x="10" y="' + (62 + d / 800 * 340) + '" font-size="17" font-weight="700" fill="#fff">' + (d ? d + ' m' : '') + '</text>'; }).join('') + '<path d="M-900 430V416H0q60-20 120-6t130 2 170-10H1320v30z" fill="#071f30"/>' +
-    '<g id="subY" style="transform:translateY(352px)"><path d="M322 -14l36-20v52l-36-20z" fill="#d99a14"/><rect x="205" y="-46" width="42" height="26" rx="6" fill="#f5c02e" stroke="#5a4205" stroke-width="4"/><path d="M226 -46v-18h18" fill="none" stroke="#5a4205" stroke-width="6"/><ellipse cx="230" cy="0" rx="102" ry="32" fill="#f5c02e" stroke="#5a4205" stroke-width="5"/><circle cx="178" r="12" fill="#c9f0ff" stroke="#5a4205" stroke-width="5"/><circle cx="222" r="12" fill="#c9f0ff" stroke="#5a4205" stroke-width="5"/><circle cx="266" r="12" fill="#c9f0ff" stroke="#5a4205" stroke-width="5"/></g></svg></div>';
+    [[60, 120, 0], [330, 205, 3], [90, 300, 6]].map(function (f) { return '<g class="subfish" style="animation-delay:-' + f[2] * 3 + 's;animation-duration:' + (24 + f[2] * 2) + 's"><g transform="translate(' + f[0] + ' ' + f[1] + ')" fill="#ffffff" opacity=".28"><ellipse rx="13" ry="6"/><path d="M-10 0l-11-7v14z"/><ellipse cx="-46" cy="16" rx="10" ry="5"/><path d="M-54 16l-9-6v12z"/></g></g>'; }).join('') +
+    '<g id="subY" style="transform:translateY(352px)"><g class="subbob"><path class="beam" d="M130 0L-20 -46V56z" fill="#fff6b8"/><g fill="none" stroke="#dff5ff" stroke-width="2.5">' + [0, 1, 2, 3, 4].map(function (i) { return '<circle class="subbub" style="animation-delay:-' + i * 0.5 + 's" cx="' + (352 + i * 7) + '" cy="' + (i % 2 * 8 - 4) + '" r="' + (4 + i % 3 * 2) + '"/>'; }).join('') + '</g><path class="prop" d="M322 -14l36-20v52l-36-20z" fill="#d99a14"/><rect x="205" y="-46" width="42" height="26" rx="6" fill="#f5c02e" stroke="#5a4205" stroke-width="4"/><path d="M226 -46v-18h18" fill="none" stroke="#5a4205" stroke-width="6"/><ellipse cx="230" cy="0" rx="102" ry="32" fill="#f5c02e" stroke="#5a4205" stroke-width="5"/><circle cx="178" r="12" fill="#c9f0ff" stroke="#5a4205" stroke-width="5"/><circle cx="222" r="12" fill="#c9f0ff" stroke="#5a4205" stroke-width="5"/><circle cx="266" r="12" fill="#c9f0ff" stroke="#5a4205" stroke-width="5"/></g></g></svg></div>';
 }
 function arcBars(v) {
   var e = v.esc; return '<div class="arc-bars">' + [0, 1, 2].map(function (i) { return '<div class="arc-bar' + (e.sys[i] >= e.need ? ' full' : '') + '"><span>' + ['💧', '⚙️', '🫧'][i] + ' ' + t('arcSys' + i) + '</span><div class="bz-track"><i style="width:' + Math.min(100, e.sys[i] / e.need * 100) + '%"></i></div><strong>' + e.sys[i] + ' / ' + e.need + '</strong></div>'; }).join('') + '</div><p class="arc-crew">👥 ' + (e.bonus ? '🎉 ' + t('arcCrewY') : t('arcCrew', { n: e.helped, t: v.nHere }) + '<br><small>' + t('arcCrewB') + '</small>') + '</p>';
 }
 function arcEscapeHTML() { return '<div class="arc-stats"><span>' + t('arcDepth') + ' <strong id="eDepth"></strong></span><span>⚡ ' + t('arcYours') + ' <strong id="eMine"></strong></span></div><div class="esc-row">' + arcSubHTML() + '<div id="eBars"></div></div>'; }
-function arcSubMove(v) { var d = arcDepth(v), g = $('#subY'); if (g) g.style.transform = 'translateY(' + (58 + d / ARC_DEEP * 294) + 'px)'; arcSet('eDepth', d + ' m'); arcSet('eBars', arcBars(v)); }
+// the energy bars slide to their new length
+function arcFill(id, html) {
+  var el = $('#' + id); if (!el || el._h === html) return; var old = [].map.call(el.querySelectorAll('.bz-track i'), function (x) { return x.style.width; }); el._h = html; el.innerHTML = html;
+  if (!old.length || reducedMotion()) return;
+  [].forEach.call(el.querySelectorAll('.bz-track i'), function (x, i) { var w = x.style.width; if (w === old[i]) return; x.style.width = old[i]; x.offsetWidth; x.style.transition = 'width .7s ease-out'; x.style.width = w; if (parseFloat(w) > parseFloat(old[i])) x.parentNode.parentNode.classList.add('zap'); });
+}
+function arcSubMove(v) { var d = arcDepth(v), g = $('#subY'); if (g) g.style.transform = 'translateY(' + (58 + d / ARC_DEEP * 294) + 'px)'; arcSet('eDepth', d + ' m'); arcFill('eBars', arcBars(v)); }
 function arcEscapePaint() { var a = ARC; if (!a.v.esc) return; arcSubMove(a.v); arcSet('eMine', String(a.v.me ? a.v.me.score : 0)); }
 function arcSend(i) {
   var a = ARC, q = a.q; if (!q || q.state !== 'power' || arcOver()) return; q.state = 'sent'; arcQ();
