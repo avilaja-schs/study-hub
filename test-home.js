@@ -116,6 +116,20 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await t.waitForTimeout(80); await t.mouse.up(); await t.waitForTimeout(300);
   const mineNames = (await t.locator('#groups .group').nth(0).locator('.lk').allInnerTexts()).map((x) => x.replace('⠿', '').trim());
   ok(mineNames.includes(movedName), 'drag a button into another group (' + movedName + ')');
+  // columns inside a group: each column is its own stack (My classroom tools has 3)
+  const g0 = t.locator('#groups .group').nth(0);
+  const countsBefore = await g0.locator('.sub').evaluateAll((cs) => cs.map((c) => c.querySelectorAll('.lk').length));
+  ok(countsBefore.length === 3, 'My classroom tools: 3 columns inside the group ' + JSON.stringify(countsBefore));
+  const firstBtn = g0.locator('.sub[data-c="0"] .lk').first(), lastSub = g0.locator('.sub[data-c="2"] .lk').last();
+  const movingName = (await firstBtn.innerText()).replace('⠿', '').trim();
+  const b1 = await firstBtn.boundingBox(), b2 = await lastSub.boundingBox();
+  await t.mouse.move(b1.x + 20, b1.y + b1.height / 2); await t.mouse.down();
+  const ty = b2.y + b2.height * 0.85;
+  for (let i = 1; i <= 15; i++) { await t.mouse.move(b1.x + 20 + (b2.x + 40 - b1.x - 20) * i / 15, b1.y + b1.height / 2 + (ty - b1.y - b1.height / 2) * i / 15); await t.waitForTimeout(25); }
+  await t.waitForTimeout(100); await t.mouse.up(); await t.waitForTimeout(300);
+  const countsAfter = await g0.locator('.sub').evaluateAll((cs) => cs.map((c) => c.querySelectorAll('.lk').length));
+  const inThird = (await g0.locator('.sub[data-c="2"] .lk').allInnerTexts()).map((x) => x.replace('⠿', '').trim());
+  ok(countsAfter[0] === countsBefore[0] - 1 && countsAfter[2] === countsBefore[2] + 1 && inThird.includes(movingName), 'drag a button into another column of the group ' + JSON.stringify(countsAfter));
   // tap a button → change name, link, color
   await ev.locator('.lk').nth(0).click();
   await t.waitForSelector('#sheet:not(.hidden)');
@@ -151,7 +165,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(await t.locator('#groups .band.full .g-title[value="Sites 3"]').count() === 1, 'Sites 3 is full width');
   const s3b = t.locator('#groups .group', { has: t.locator('.g-title[value="Sites 3"]') });
   await s3b.locator('[data-x=per][data-v="4"]').click();
-  ok(await s3b.locator('.lgrid').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 4, 'Sites 3: 4 buttons per row');
+  ok(await s3b.locator('.subs').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 4 && await s3b.locator('.sub').count() === 4, 'Sites 3: 4 columns inside the group');
   // drag a whole group (⠿) into the other column
   const sitesTwo = t.locator('#groups .group', { has: t.locator('.g-title[value="Sites 2"]') });
   const fromCol = await sitesTwo.evaluate((e) => e.parentElement.dataset.col);
@@ -176,6 +190,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok((await v1.locator('a').first().innerText()) === 'Flippity Groups (old)', 'saved after reload: moved + renamed');
   const lk2 = await v1.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector('a')).backgroundColor, getComputedStyle(e).fontFamily]);
   ok(lk2[0] === 'rgb(16, 48, 59)' && lk2[1] === 'rgb(29, 78, 216)' && /Comic Neue/.test(lk2[2]), 'saved after reload: colors + font');
+  const savedCounts = await t.locator('.group').nth(0).locator('.sub').evaluateAll((cs) => cs.map((c) => c.querySelectorAll('.lk').length));
+  ok(JSON.stringify(savedCounts) === JSON.stringify(countsAfter), 'saved after reload: columns inside the group keep their buttons ' + JSON.stringify(savedCounts));
   ok(await t.locator('.band.full .group h3', { hasText: 'Sites 3' }).count() === 1 && await t.locator('.band.cols').first().locator('.col').count() === 2, 'saved after reload: 2 columns + full-width group');
   ok(await t.locator('.col .group h3', { hasText: 'Sites 2' }).evaluate((e) => e.closest('.col').dataset.col) === toCol, 'saved after reload: group stays in its new column');
   ok(await t.locator('.group h3', { hasText: 'Labs to grade' }).count() === 1 && await t.locator('a.lk', { hasText: 'Kelp news' }).getAttribute('href') === 'https://kelpwatch.org', 'saved: new group + new button (https:// added)');
@@ -213,7 +229,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await t.click('#gpEditBtn'); await t.check('#gpShow'); await t.click('#gpSave'); await t.waitForSelector('#gpEditor.hidden', { state: 'attached' });
 
   // short links: big button on the teacher page opens their own page
-  ok(await t.locator('.short a.big-link').getAttribute('href') === '/teacher/links', 'teacher page: Short links button');
+  ok(await t.locator('.short').count() === 0, 'teacher page: no separate Short links section');
   await t.goto(BASE + '/teacher/links?site=home');
   await t.waitForSelector('#home:not(.hidden)');
   ok(await t.locator('h1', { hasText: 'Short links' }).count() === 1, 'short links page opens (already signed in)');
@@ -295,7 +311,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await t.locator('#lookBody [data-l=show][data-v=gp]').uncheck();
   ok(await t.locator('.sec[data-sec=gp]').isHidden(), 'hide the countdown');
   await t.click('#lookBody [data-l=up][data-v=links]');
-  ok(await t.evaluate(() => [...document.querySelectorAll('#sections > .sec')].map((e) => e.dataset.sec).join(',')) === 'gp,links,short', 'move My links above Short links');
+  ok(await t.evaluate(() => [...document.querySelectorAll('#sections > .sec')].map((e) => e.dataset.sec).join(',')) === 'links,gp', 'move My links above the countdown');
   await t.click('#lookBody [data-l=shape][data-v=pill]'); await t.locator('#lookBody [data-l=shadow]').check();
   ok(await t.evaluate(() => getComputedStyle(document.querySelector('.lk')).borderRadius) === '999px', 'pill buttons');
   // upload a picture

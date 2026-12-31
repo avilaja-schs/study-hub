@@ -47,7 +47,7 @@ export async function saveMyTools(ctx, groups) {
     size: ['s', 'm', 'l', 'xl'].indexOf(g && g.size) >= 0 ? g.size : '',
     // board layout: col = which column (0-3), full = across the whole page, per = buttons per row (0 = as many as fit)
     col: Math.max(0, Math.min(3, parseInt(g && g.col, 10) || 0)), full: !!(g && g.full), per: Math.max(0, Math.min(4, parseInt(g && g.per, 10) || 0)),
-    links: (Array.isArray(g && g.links) ? g.links : []).map((x) => ({ name: clip(x && x.name, 80), url: clip(x && x.url, 2000), color: hex(x && x.color) }))
+    links: (Array.isArray(g && g.links) ? g.links : []).map((x) => ({ name: clip(x && x.name, 80), url: clip(x && x.url, 2000), color: hex(x && x.color), c: Math.max(0, Math.min(3, parseInt(x && x.c, 10) || 0)) }))
       .filter((x) => x.name || x.url)
   })).filter((g) => g.title || g.links.length);
   for (const g of clean) {

@@ -18,7 +18,7 @@ try { var t = localStorage.getItem('avs-theme') || (matchMedia('(prefers-color-s
   body.has-bg .hello { background: var(--panel); border-radius: 18px; padding: 14px 20px; }
   .sec { margin-top: 20px; }
   .sec.custom { --panel: var(--sec-bg); --ink: var(--sec-ink); --muted: var(--sec-ink); }
-  .sec.custom > .panel, .sec.custom > .gp, .sec.custom > .short { background: var(--sec-bg); color: var(--sec-ink); border-color: transparent; }
+  .sec.custom > .panel, .sec.custom > .gp { background: var(--sec-bg); color: var(--sec-ink); border-color: transparent; }
 
   /* countdown */
   .gp { background: #10303b; color: #fff; border-radius: 18px; padding: 18px 22px; display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
@@ -33,14 +33,6 @@ try { var t = localStorage.getItem('avs-theme') || (matchMedia('(prefers-color-s
   .gp-edit-row { display: grid; grid-template-columns: 1fr 230px auto; gap: 8px; margin-bottom: 8px; }
   @media (max-width: 640px) { .gp-edit-row { grid-template-columns: 1fr; } .gp .side { margin-left: 0; align-items: flex-start; } }
 
-  /* short links button (like Yellkey) */
-  .short { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: #f5c518; color: #10303b; border-radius: 18px; padding: 18px 22px; }
-  .short .big-link { display: flex; gap: 14px; align-items: center; text-decoration: none; color: inherit; flex: 1 1 340px; }
-  .short .ico { width: 60px; height: 60px; border-radius: 16px; background: rgba(255,255,255,.55); display: grid; place-items: center; flex: none; }
-  .short strong { font-size: 26px; display: block; }
-  .short span.sub { font-size: 15px; opacity: .85; }
-  .short .btn.ghost { background: rgba(255,255,255,.5); color: inherit; border-color: transparent; }
-
   /* my links: board of columns; a group can also be full width */
   .links-search { width: 100%; max-width: 420px; }
   .band { margin-top: 14px; }
@@ -53,6 +45,11 @@ try { var t = localStorage.getItem('avs-theme') || (matchMedia('(prefers-color-s
   .group.tinted { padding: 14px 16px 16px; }
   .group h3 { margin: 0 0 8px; font-size: var(--gt, 17px); text-transform: uppercase; letter-spacing: .05em; color: var(--gtc, var(--muted)); }
   .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--bw, 210px)), 1fr)); gap: 8px; min-height: 48px; }
+  .subs { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .sub { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 48px; }
+  .editing .sub { border-radius: 12px; outline: 2px dashed var(--line); outline-offset: 2px; padding: 2px; min-height: 64px; }
+  .editing .sub:empty::after { content: "Drop a button here"; color: var(--muted); font-size: 14px; display: grid; place-items: center; min-height: 58px; }
+  @media (max-width: 620px) { .subs { grid-template-columns: 1fr; } }
   .lk { font: inherit; text-align: left; display: flex; align-items: center; gap: 8px; min-height: var(--bh, 52px); font-size: var(--bf, 16px);
         text-decoration: none; color: var(--ink); background: var(--panel); border: var(--bd) solid var(--line); border-radius: var(--br); box-shadow: var(--sh);
         padding: 8px 14px; font-weight: 500; overflow-wrap: anywhere; }
@@ -169,17 +166,6 @@ try { var t = localStorage.getItem('avs-theme') || (matchMedia('(prefers-color-s
         </div>
       </div>
 
-      <!-- short links: its own page, opened with this big button -->
-      <div class="sec" data-sec="short">
-        <div class="short">
-          <a class="big-link" href="/teacher/links">
-            <span class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>
-            <span><strong>Short links</strong><span class="sub">Make avilasci.org/<i>word</i> and show it big on the projector</span></span>
-          </a>
-          <a class="btn ghost" href="/teacher/links#permanent">📌 Permanent links</a>
-        </div>
-      </div>
-
       <!-- my links (✎ Edit turns this same panel into drag-and-drop edit mode) -->
       <div class="sec" data-sec="links">
         <div class="panel" id="linksPanel" style="margin-top:0">
@@ -264,7 +250,7 @@ $('gpSave').onclick = function () {
 };
 
 /* ================= page look ================= */
-// look = { bg: {kind, v}, header, sec: {gp, short, links}, order, hidden, shape, borders, shadow, columns }
+// look = { bg: {kind, v}, header, sec: {gp, links}, order, hidden, shape, borders, shadow, columns }
 var GRADIENTS = {
   ocean: ['Ocean', 'linear-gradient(160deg, #0a7584, #10303b)'], kelp: ['Kelp', 'linear-gradient(160deg, #2e7d4f, #0a7584)'],
   sunset: ['Sunset', 'linear-gradient(160deg, #f59e0b, #db2777)'], tidepool: ['Tide pool', 'linear-gradient(160deg, #67e8f9, #a78bfa)'],
@@ -273,14 +259,16 @@ var GRADIENTS = {
 };
 // Ocean / nature photos: added only after Mr. Avila approves them on a contact sheet.
 var PHOTOS = [];
-var SEC_NAMES = { gp: 'Countdown', short: 'Short links button', links: 'My links' };
+var SEC_NAMES = { gp: 'Countdown', links: 'My links' };
+var SECS = ['gp', 'links'];   // sections on this page (short links have their own page: /teacher/links)
 var COLORS = ['#ffffff', '#eef2f3', '#fff3b0', '#fde68a', '#f5c518', '#ffedd5', '#fb923c', '#fce7f3', '#f472b6', '#b3261e',
   '#ede9fe', '#8b5cf6', '#6d28d9', '#dbeafe', '#3b82f6', '#1d4ed8', '#dff1f3', '#0a7584', '#e3f2e8', '#2e7d4f', '#10303b'];
 var bgPics = {}, picList = null, lookDraft = null;
 function lookDefaults(l) {
   l = JSON.parse(JSON.stringify(l || {}));
   l.bg = l.bg || { kind: 'none', v: '' }; l.sec = l.sec || {}; l.hidden = l.hidden || {};
-  l.order = l.order && l.order.length ? l.order : ['gp', 'short', 'links'];
+  l.order = (l.order || []).filter(function (k) { return SECS.indexOf(k) >= 0; });
+  SECS.forEach(function (k) { if (l.order.indexOf(k) < 0) l.order.push(k); });
   l.shape = l.shape || 'rounded'; l.borders = l.borders !== false; l.shadow = !!l.shadow; l.columns = l.columns || 3;
   return l;
 }
@@ -300,7 +288,7 @@ function applyLook(l) {
   $('topBar').style.background = l.header || '';
   $('topBar').classList.toggle('light-head', !!l.header && textOn(l.header) !== '#ffffff');
   // section colors + order + hidden
-  ['gp', 'short', 'links'].forEach(function (k) {
+  SECS.forEach(function (k) {
     var el = document.querySelector('.sec[data-sec="' + k + '"]'), c = l.sec[k];
     el.classList.toggle('custom', !!c);
     el.style.setProperty('--sec-bg', c || ''); el.style.setProperty('--sec-ink', c ? textOn(c) : '');
@@ -340,7 +328,7 @@ function renderLook() {
   // section colors
   body += '<div class="look-sec"><h3>Colors</h3>' +
     '<div class="sec-row"><span class="lbl">Top bar</span>' + swatches('header', l.header, true) + '</div>' +
-    ['gp', 'short', 'links'].map(function (s) { return '<div class="sec-row"><span class="lbl">' + SEC_NAMES[s] + '</span>' + swatches('sec-' + s, l.sec[s], true) + '</div>'; }).join('') + '</div>';
+    SECS.map(function (s) { return '<div class="sec-row"><span class="lbl">' + SEC_NAMES[s] + '</span>' + swatches('sec-' + s, l.sec[s], true) + '</div>'; }).join('') + '</div>';
   // order + show
   body += '<div class="look-sec"><h3>Sections (order and show / hide)</h3>' + l.order.map(function (s, i) {
     return '<div class="order-row"><span class="nm">' + SEC_NAMES[s] + '</span>' +
@@ -471,7 +459,21 @@ function groupAttrs(g, gi) {
   if (g.color) st += 'background:' + g.color + ';--gtc:' + textOn(g.color) + ';';
   return ' class="group' + (g.color ? ' tinted' : '') + (editing ? ' edit' : '') + '" data-g="' + gi + '" style="' + st + '"';
 }
-function gridStyle(g) { return g.per ? ' style="grid-template-columns:repeat(' + g.per + ', minmax(0, 1fr))"' : ''; }
+// Buttons inside a group: per = 0 → buttons flow in rows (as many as fit);
+// per = 1-4 → the group has that many columns, each its own stack (link.c = which column), so columns can hold different numbers of buttons.
+function colOf(g, l) { return Math.min(l.c || 0, g.per - 1); }
+function buttonsHTML(g, list, btn, gi, edit) {
+  var attrs = edit ? ' data-g="' + gi + '"' : '';
+  if (!g.per) return '<div class="lgrid"' + attrs + '>' + list.map(btn).join('') + '</div>';
+  var cols = []; for (var c = 0; c < g.per; c++) cols.push([]);
+  list.forEach(function (l) { cols[colOf(g, l)].push(l); });
+  return '<div class="subs" style="--per:' + g.per + '">' + cols.map(function (col, c) {
+    return '<div class="sub lgrid1"' + attrs + ' data-c="' + c + '">' + col.map(btn).join('') + '</div>'; }).join('') + '</div>';
+}
+// Older groups with "buttons per row" and no columns yet: share buttons out across the columns in order
+function normalizeCols(gs) {
+  gs.forEach(function (g) { if (g.per && g.links.every(function (l) { return l.c === undefined; })) g.links.forEach(function (l, i) { l.c = i % g.per; }); });
+}
 function btnStyle(g, l) {
   var c = l.color || g.btn;
   if (!c) return '';
@@ -492,8 +494,8 @@ function renderGroups() {
     var ls = g.links.filter(function (l) { return l.url && (!q || fold(l.name + ' ' + g.title).indexOf(q) >= 0); });
     if (!ls.length) return '';
     any = true;
-    return '<div' + groupAttrs(g, gi) + '><h3>' + esc(g.title) + '</h3><div class="lgrid"' + gridStyle(g) + '>' +
-      ls.map(function (l) { return '<a class="lk" href="' + esc(l.url) + '" target="_blank" rel="noopener"' + btnStyle(g, l) + '>' + esc(l.name) + '</a>'; }).join('') + '</div></div>';
+    return '<div' + groupAttrs(g, gi) + '><h3>' + esc(g.title) + '</h3>' +
+      buttonsHTML(g, ls, function (l) { return '<a class="lk" href="' + esc(l.url) + '" target="_blank" rel="noopener"' + btnStyle(g, l) + '>' + esc(l.name) + '</a>'; }) + '</div>';
   });
   $('groups').innerHTML = any ? html : '<p class="muted">No links match.</p>';
 }
@@ -510,7 +512,7 @@ function stylePanel(g) {
     '<div><div class="lbl">Size</div><div class="chips">' + ['s', 'm', 'l', 'xl'].map(function (k) {
       return '<button type="button" class="chip" data-x="size" data-v="' + k + '" aria-pressed="' + ((g.size || 'm') === k) + '">' + SIZE_NAMES[k] + '</button>'; }).join('') + '</div></div></div>' +
     '<div class="row"><label class="keep" style="margin:0"><input type="checkbox" data-x="full"' + (g.full ? ' checked' : '') + '> Full width (across the whole page)</label>' +
-    '<div><div class="lbl">Buttons per row</div><div class="chips">' + [[0, 'As many as fit'], [1, '1'], [2, '2'], [3, '3'], [4, '4']].map(function (p) {
+    '<div><div class="lbl">Columns in this group (each column can have a different number of buttons)</div><div class="chips">' + [[0, 'Flowing (as many as fit)'], [1, '1'], [2, '2'], [3, '3'], [4, '4']].map(function (p) {
       return '<button type="button" class="chip" data-x="per" data-v="' + p[0] + '" aria-pressed="' + ((g.per || 0) === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div></div></div>' +
     '<div class="row"><button type="button" class="btn ghost small" data-x="all">Use these colors, font and size for every group</button>' +
     '<button type="button" class="btn ghost small" data-x="reset">Back to plain</button><button type="button" class="btn small" data-x="style">Done</button></div></div>';
@@ -523,10 +525,11 @@ function editGroupHTML(gi) {
     '<button type="button" class="btn ghost small" data-x="style" aria-expanded="' + !!g._open + '">🎨 Style</button>' +
     '<button type="button" class="btn ghost small danger" data-x="gdel" aria-label="Delete group">✕</button></div>' +
     (g._open ? stylePanel(g) : '') +
-    '<div class="lgrid" data-g="' + gi + '"' + gridStyle(g) + '>' + g.links.map(function (l, li) {
-      return '<button type="button" class="lk' + (sel && sel[0] === gi && sel[1] === li ? ' sel' : '') + '" data-l="' + li + '"' + btnStyle(g, l) + '>' +
+    buttonsHTML(g, g.links, function (l) {
+      var li = g.links.indexOf(l);
+      return '<button type="button" class="lk' + (sel && sel[0] === gi && sel[1] === li ? ' sel' : '') + '" data-og="' + gi + '" data-l="' + li + '"' + btnStyle(g, l) + '>' +
         (esc(l.name) || '<i>(no name)</i>') + (l.url ? '' : ' ⚠') + '</button>';
-    }).join('') + '</div>' +
+    }, gi, true) +
     '<button type="button" class="add-btn" data-x="add">＋ Add a button</button></div>';
 }
 function renderEdit() {
@@ -536,15 +539,12 @@ function renderEdit() {
   $('groups').innerHTML = boardHTML(draft, draftCols, editGroupHTML, true);
   if (!window.Sortable) return;
   // buttons: drag inside a group or into another group
-  document.querySelectorAll('#groups .lgrid').forEach(function (el) {
+  // (a group's buttons are one flowing list, or one list per column inside the group)
+  document.querySelectorAll('#groups .lgrid, #groups .lgrid1').forEach(function (el) {
     sorters.push(Sortable.create(el, { group: 'links', animation: 150, delay: 150, delayOnTouchOnly: true, ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen',
       onEnd: function (e) {
         if (e.from === e.to && e.oldIndex === e.newIndex) return;
-        var a = +e.from.dataset.g, b = +e.to.dataset.g;
-        var moved = draft[a].links.splice(e.oldIndex, 1)[0];
-        draft[b].links.splice(e.newIndex, 0, moved);
-        if (sel && sel[0] === a && sel[1] === e.oldIndex) sel = [b, e.newIndex]; else closeSheet();
-        setTimeout(renderEdit, 0);
+        closeSheet(); readLinks(); setTimeout(renderEdit, 0);
       } }));
   });
   // groups: drag the ⠿ handle into any column (or a full-width row)
@@ -552,6 +552,18 @@ function renderEdit() {
     sorters.push(Sortable.create(el, { group: 'groups', handle: '.g-handle', draggable: '.group', animation: 150, ghostClass: 'sortable-ghost',
       onEnd: function () { closeSheet(); readBoard(); setTimeout(renderEdit, 0); } }));
   });
+}
+// After a button is dropped: read every group's buttons (order + which column) from the page
+function readLinks() {
+  var next = draft.map(function () { return []; });
+  document.querySelectorAll('#groups .group').forEach(function (box) {
+    var gi = +box.dataset.g;
+    box.querySelectorAll('.lgrid, .lgrid1').forEach(function (list) {
+      var c = list.dataset.c === undefined ? 0 : +list.dataset.c;
+      list.querySelectorAll('.lk').forEach(function (b) { var l = draft[+b.dataset.og].links[+b.dataset.l]; l.c = c; next[gi].push(l); });
+    });
+  });
+  draft.forEach(function (g, gi) { g.links = next[gi]; });
 }
 // After a group is dropped: read the new order, column and width of every group from the page
 function readBoard() {
@@ -615,10 +627,10 @@ $('groups').addEventListener('click', function (e) {
   else if (x === 'gcolor') { g.color = t.dataset.c; renderEdit(); }
   else if (x === 'bcolor') { g.btn = t.dataset.c; renderEdit(); }
   else if (x === 'size') { g.size = t.dataset.v === 'm' ? '' : t.dataset.v; renderEdit(); }
-  else if (x === 'per') { g.per = +t.dataset.v; renderEdit(); }
+  else if (x === 'per') { var old = g.per || 0; g.per = +t.dataset.v; if (g.per && !old) g.links.forEach(function (l, i) { l.c = i % g.per; }); else if (g.per) g.links.forEach(function (l) { if ((l.c || 0) >= g.per) l.c = g.per - 1; }); renderEdit(); }
   else if (x === 'reset') { g.color = g.btn = g.font = g.size = ''; g.per = 0; renderEdit(); }
   else if (x === 'all') { draft.forEach(function (o) { o.color = g.color; o.btn = g.btn; o.font = g.font; o.size = g.size; }); renderEdit(); toast('Every group now has these colors, font and size'); }
-  else if (x === 'add') { g.links.push({ name: 'New button', url: '' }); renderEdit(); openSheet(gi, g.links.length - 1); $('shName').select(); }
+  else if (x === 'add') { g.links.push({ name: 'New button', url: '', c: 0 }); renderEdit(); openSheet(gi, g.links.length - 1); $('shName').select(); }
   else if (x === 'gdel') sure(t, function () { draft.splice(gi, 1); closeSheet(); renderEdit(); });
 });
 $('addGroup').onclick = function () {
@@ -663,12 +675,12 @@ $('cancelBtn').onclick = function () {
 $('saveBtn').onclick = function () {
   var gs = draft.map(function (g) {
     return { title: g.title, color: g.color || '', btn: g.btn || '', font: g.font || '', size: g.size || '', col: g.col || 0, full: !!g.full, per: g.per || 0,
-      links: g.links.map(function (l) { var u = (l.url || '').trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return { name: l.name, url: u, color: l.color || '' }; }) };
+      links: g.links.map(function (l) { var u = (l.url || '').trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return { name: l.name, url: u, color: l.color || '', c: g.per ? Math.min(l.c || 0, g.per - 1) : 0 }; }) };
   });
   $('saveBtn').disabled = true; msg('editMsg', 'Saving…');
   var colsChanged = draftCols !== (look.columns || 3);
   call('saveMyTools', [gs]).then(function (v) {
-    groups = v.groups;
+    groups = v.groups; normalizeCols(groups);
     return colsChanged ? call('saveLook', [Object.assign(lookDefaults(look), { columns: draftCols })]).then(function (l) { look = l; }) : null;
   }).then(function () { setEditing(false); renderGroups(); toast('Links saved'); })
     .catch(function (e) { msg('editMsg', e.message, true); $('editMsg').style.color = '#ffd2cc'; })
@@ -683,6 +695,7 @@ TC.start(function () {
     look = lookDefaults(v.look);
     groups = v.groups;
     if (!v.laidOut) autoLayout(groups, look.columns);   // first visit: share groups out into columns
+    normalizeCols(groups);
     $('hello').textContent = 'Hi, ' + (v.name || 'Mr. Avila').split(' ')[0] + '!';
     applyLook(look); renderGroups();
     call('gpGet').then(function (g) { gp = g; showGP(); });
