@@ -99,6 +99,14 @@ const tryClick = async (p, sel) => { const l = p.locator(sel).first(); if (await
   await check(sp, 'Student: home');
   await sp.locator('[data-act=openSet]').first().click(); await sp.waitForSelector('[data-act=mode][data-m=learn]');
   await check(sp, 'Student: set (flashcards)');
+  // big phone Back button: shown on the set page, hidden on home; button and the phone's back gesture both go home
+  ok(await sp.isVisible('#phone-back'), 'Phone Back button shows on the set page');
+  await sp.click('#phone-back'); await sp.waitForSelector('[data-act=openSet]');
+  ok(!(await sp.isVisible('#phone-back')), 'Phone Back button goes home and hides there');
+  await sp.locator('[data-act=openSet]').first().click(); await sp.waitForSelector('[data-act=mode][data-m=learn]');
+  await sp.goBack(); await sp.waitForSelector('[data-act=openSet]', { timeout: 5000 }).catch(() => {});
+  ok(await sp.locator('[data-act=openSet]').count() > 0 && sp.url().startsWith(BASE), 'Phone back gesture goes home (stays in the app)');
+  await sp.locator('[data-act=openSet]').first().click(); await sp.waitForSelector('[data-act=mode][data-m=learn]');
   await sp.click('[data-act=mode][data-m=learn]'); await sp.waitForTimeout(400);
   await check(sp, 'Student: learn');
   if (await tryClick(sp, '[data-act=lnPick]')) await check(sp, 'Student: learn answer');

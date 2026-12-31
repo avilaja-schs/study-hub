@@ -108,3 +108,12 @@ html[data-theme="dark"] .chip.pubc { background: #12324a; color: #b3dcff; }
   /* Match tiles: break long words with a hyphen instead of mid-word */
   .tile { font-size: .86rem; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
 }
+
+/* Phone Back button (big, bottom left) - only on phones and tablets */
+#phone-back { display: none; }
+@media (max-width: 820px), (pointer: coarse) {
+  #phone-back:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; position: fixed; z-index: 9000; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    min-height: 52px; padding: 0 20px; border-radius: 999px; border: 2px solid #fff; background: #0a7584; color: #fff; font: 700 18px/1 inherit; font-family: inherit; box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; }
+  body.has-phone-back #app { padding-bottom: 84px; }
+}
+@media print { #phone-back { display: none !important; } }

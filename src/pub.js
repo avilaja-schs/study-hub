@@ -242,3 +242,26 @@ function pubStartHash() {
   if (m) { openPublicSet(m[1]); return true; }
   return false;
 }
+
+// Phone Back button (Dec 31, 2026): iPhones have no easy back, and the Home Screen app has no browser arrow at all.
+// A big button at the bottom presses the page's own "← Back" button. The phone's back gesture does the same thing.
+var pubHist = false;
+function pubBackButtons() { var m = document.querySelector('#app main'); return m ? [].filter.call(m.querySelectorAll('button[data-act]'), function (b) { return /^\s*←/.test(b.textContent); }) : []; }
+function pubPhoneBack() {
+  var pb = document.getElementById('phone-back');
+  if (!pb) {
+    pb = document.createElement('button'); pb.type = 'button'; pb.id = 'phone-back'; pb.innerHTML = '<span aria-hidden="true">←</span> <span class="pb-t"></span>';
+    pb.addEventListener('click', function () { var b = pubBackButtons().filter(function (x) { return !x.disabled; })[0]; if (b) b.click(); });
+    document.body.appendChild(pb);
+  }
+  var all = pubBackButtons(), ok = all.filter(function (x) { return !x.disabled; })[0];
+  pb.querySelector('.pb-t').textContent = t('back'); pb.setAttribute('aria-label', t('back'));
+  pb.hidden = !ok; document.body.classList.toggle('has-phone-back', !!ok);
+  if (all.length && !pubHist) { try { history.pushState({ pb: 1 }, '', location.href); pubHist = true; } catch (e) {} }
+}
+addEventListener('popstate', function () {
+  if (!pubHist) return; pubHist = false;
+  var all = pubBackButtons(), ok = all.filter(function (x) { return !x.disabled; })[0];
+  if (ok) ok.click(); else if (all.length) pubPhoneBack(); // back is locked (TEST PREP): stay on the page
+});
+(function () { var draw = render; render = function () { draw.apply(this, arguments); try { pubPhoneBack(); } catch (e) {} }; })();
