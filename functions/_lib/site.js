@@ -17,6 +17,10 @@ const putSite = (db, k, v) => run(db, 'INSERT OR REPLACE INTO site (k, v) VALUES
  * MY LINKS (groups of links, like the Everyday Tools Google Site)
  * stored in site k = 'teacherTools' as { groups: [{ title, links: [{name, url}] }] }
  * ================================================================ */
+const NEW_BUTTONS = [
+  { key: 'hotspot', name: 'Hotspot Studio', url: 'https://avilaja-schs.github.io/hotspot-studio/' },
+  { key: 'avidpass', name: 'AVID Pass Maker', url: 'https://claude.ai/artifact/KRHMm4BJnqtwYDKEUK5R2F' }
+];
 export async function myTools(ctx) {
   mustAdmin(ctx);
   let v = await getSite(ctx.db, 'teacherTools');
@@ -28,6 +32,19 @@ export async function myTools(ctx) {
     v = { groups: [{ title: top.title, links }].concat(TEACHER_LINKS.groups.slice(1)) };
   }
   if (!v || !Array.isArray(v.groups)) v = TEACHER_LINKS;
+  // Buttons added for Mr. Avila later on: put in "My classroom tools" ONE time (he can move or delete them after)
+  const added = Array.isArray(v.added) ? v.added.slice() : [];
+  const todo = NEW_BUTTONS.filter((b) => added.indexOf(b.key) < 0);
+  if (todo.length && v.groups.length) {
+    v = JSON.parse(JSON.stringify(v));   // a copy, so the starting list in teacher-links.js is never changed
+    const g0 = v.groups[0];
+    todo.forEach((b) => {
+      if (!g0.links.some((l) => l.url === b.url)) g0.links.push({ name: b.name, url: b.url, color: '' });   // no column yet: the page shares it out
+      added.push(b.key);
+    });
+    v = Object.assign({}, v, { added });
+    await putSite(ctx.db, 'teacherTools', v);
+  }
   const look = (await getSite(ctx.db, 'teacherLook')) || {};
   return { name: ctx.user.name, email: ctx.user.email, groups: v.groups, look, laidOut: !!v.laidOut };
 }
@@ -58,7 +75,8 @@ export async function saveMyTools(ctx, groups) {
     }
   }
   if (count > 400) fail('Too many links (400 at most).');
-  await putSite(ctx.db, 'teacherTools', { groups: clean, laidOut: true });
+  const before = (await getSite(ctx.db, 'teacherTools')) || {};
+  await putSite(ctx.db, 'teacherTools', { groups: clean, laidOut: true, added: Array.isArray(before.added) ? before.added : [] });
   return myTools(ctx);
 }
 

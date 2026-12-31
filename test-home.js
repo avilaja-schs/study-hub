@@ -87,9 +87,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   const groupTitles = await t.locator('.group h3').allTextContents();
   ok(groupTitles[0] === 'My classroom tools' && groupTitles.includes('Everyday Tools') && groupTitles.includes('AVID'), 'link groups: ' + groupTitles.length + ' (' + groupTitles.slice(0, 3).join(', ') + '…)');
   const mine = await t.locator('.group').first().locator('a').evaluateAll((a) => a.map((x) => [x.textContent, x.getAttribute('href')]));
-  ok(mine[0][0] === 'Group maker' && /AKfycbzfd_p4k-8s78/.test(mine[0][1]), 'Group maker = Class Picker link');
-  ok(mine[1][0] === 'Classroom Screen' && /\/exec\?page=screen$/.test(mine[1][1]), 'Classroom Screen = teacher version (?page=screen)');
-  ok(mine[2][1] === 'https://cards.avilasci.org/', 'Study Cards link');
+const byName = (n) => (mine.find((m) => m[0] === n) || [])[1] || '';
+  ok(/AKfycbzfd_p4k-8s78/.test(byName('Group maker')), 'Group maker = Class Picker link');
+    ok(/\/exec\?page=screen$/.test(byName('Classroom Screen')), 'Classroom Screen = teacher version (?page=screen)');
+  ok(byName('Study Cards') === 'https://cards.avilasci.org/', 'Study Cards link');
+  ok(mine.some((m) => m[0] === 'Hotspot Studio' && m[1] === 'https://avilaja-schs.github.io/hotspot-studio/') && mine.some((m) => m[0] === 'AVID Pass Maker'), 'Hotspot Studio + AVID Pass Maker buttons added to My classroom tools');
   ok(await t.locator('.lk').count() > 60, 'all Everyday Tools links copied (' + await t.locator('.lk').count() + ')');
   await t.fill('#lq', 'canvas gradebook');
   ok(await t.locator('.lk').count() === 2, 'search my links: "canvas gradebook" → 2');
@@ -195,6 +197,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(await t.locator('.band.full .group h3', { hasText: 'Sites 3' }).count() === 1 && await t.locator('.band.cols').first().locator('.col').count() === 2, 'saved after reload: 2 columns + full-width group');
   ok(await t.locator('.col .group h3', { hasText: 'Sites 2' }).evaluate((e) => e.closest('.col').dataset.col) === toCol, 'saved after reload: group stays in its new column');
   ok(await t.locator('.group h3', { hasText: 'Labs to grade' }).count() === 1 && await t.locator('a.lk', { hasText: 'Kelp news' }).getAttribute('href') === 'https://kelpwatch.org', 'saved: new group + new button (https:// added)');
+  // a deleted added button stays deleted
+  await t.click('#editBtn'); await t.waitForSelector('#groups .group.edit');
+  await t.locator('#groups .group').nth(0).locator('.lk', { hasText: 'Hotspot Studio' }).click();
+  await t.click('#shDel'); await t.click('#shDel');
+  await t.click('#saveBtn'); await t.waitForSelector('#editbar.hidden', { state: 'attached' });
+  await t.reload(); await t.waitForSelector('#home:not(.hidden)');
+  ok(await t.locator('a.lk', { hasText: 'Hotspot Studio' }).count() === 0, 'deleted Hotspot Studio button is not added back');
   // Cancel throws away changes (2 taps)
   await t.click('#editBtn'); await t.waitForSelector('#groups .group.edit');
   await t.locator('#groups .group').nth(0).locator('.g-title').fill('Changed!');
