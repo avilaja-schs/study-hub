@@ -86,7 +86,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await t.waitForSelector('#home:not(.hidden)');
   const groupTitles = await t.locator('.group h3').allTextContents();
   ok(groupTitles[0] === 'My classroom tools' && groupTitles.includes('Everyday Tools') && groupTitles.includes('AVID'), 'link groups: ' + groupTitles.length + ' (' + groupTitles.slice(0, 3).join(', ') + '…)');
-  const mine = await t.locator('.group.mine a').evaluateAll((a) => a.map((x) => [x.textContent, x.getAttribute('href')]));
+  const mine = await t.locator('.group').first().locator('a').evaluateAll((a) => a.map((x) => [x.textContent, x.getAttribute('href')]));
   ok(mine[0][0] === 'Group maker' && /AKfycbzfd_p4k-8s78/.test(mine[0][1]), 'Group maker = Class Picker link');
   ok(mine[1][0] === 'Classroom Screen' && /\/exec\?page=screen$/.test(mine[1][1]), 'Classroom Screen = teacher version (?page=screen)');
   ok(mine[2][1] === 'https://cards.avilasci.org/', 'Study Cards link');
@@ -94,19 +94,73 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await t.fill('#lq', 'canvas gradebook');
   ok(await t.locator('.lk').count() === 2, 'search my links: "canvas gradebook" → 2');
   await t.fill('#lq', '');
-  // edit: rename a link, move it up, save, reload
+  // edit mode: drag and drop, tap a button to change it, group look
   await t.click('#editBtn');
-  const firstRow = t.locator('#editGroups .eg').nth(1).locator('.er').nth(1);
-  await firstRow.locator('.e-name').fill('Flippity Groups (old)');
-  await firstRow.locator('[data-m=up]').click();
-  await t.locator('#editGroups .eg').nth(1).locator('.er').nth(0).locator('.e-url').fill('ftp://bad');
-  await t.click('#saveBtn'); await t.waitForSelector('#editMsg.bad');
-  ok(/https/.test(await t.locator('#editMsg').innerText()), 'a bad link is refused');
-  await t.locator('#editGroups .eg').nth(1).locator('.er').nth(0).locator('.e-url').fill('https://script.google.com/x/exec');
-  await t.click('#saveBtn'); await t.waitForSelector('#editor.hidden', { state: 'attached' });
+  await t.waitForSelector('#groups .group.edit .lgrid');
+  await t.waitForFunction(() => !!window.Sortable);
+  ok(await t.locator('#editbar').isVisible(), 'edit mode: Save / Cancel bar');
+  // drag "Flippity Groups" (2nd in Everyday Tools) onto the first button of that group
+  const ev = t.locator('#groups .group').nth(1);
+  const src = ev.locator('.lk').nth(1), dst = ev.locator('.lk').nth(0);
+  const sb = await src.boundingBox(), db = await dst.boundingBox();
+  await t.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await t.mouse.down();
+  for (let i = 1; i <= 12; i++) { await t.mouse.move(sb.x + sb.width / 2 + (db.x - sb.x) * i / 12, sb.y + sb.height / 2 + (db.y - sb.y) * i / 12); await t.waitForTimeout(25); }
+  await t.mouse.move(db.x + 10, db.y + db.height / 2); await t.waitForTimeout(80); await t.mouse.up(); await t.waitForTimeout(300);
+  ok(/Flippity Groups/.test(await ev.locator('.lk').nth(0).innerText()), 'drag a button to a new spot');
+  // drag a button into another group (Everyday Tools → My classroom tools)
+  const from = t.locator('#groups .group').nth(1).locator('.lk').nth(2), to = t.locator('#groups .group').nth(0).locator('.lk').last();
+  const fb = await from.boundingBox(), tb = await to.boundingBox();
+  const movedName = (await from.innerText()).replace('⠿', '').trim();
+  await t.mouse.move(fb.x + 20, fb.y + fb.height / 2); await t.mouse.down();
+  for (let i = 1; i <= 15; i++) { await t.mouse.move(fb.x + 20 + (tb.x + tb.width * 0.8 - fb.x - 20) * i / 15, fb.y + fb.height / 2 + (tb.y + tb.height / 2 - fb.y - fb.height / 2) * i / 15); await t.waitForTimeout(25); }
+  await t.waitForTimeout(80); await t.mouse.up(); await t.waitForTimeout(300);
+  const mineNames = (await t.locator('#groups .group').nth(0).locator('.lk').allInnerTexts()).map((x) => x.replace('⠿', '').trim());
+  ok(mineNames.includes(movedName), 'drag a button into another group (' + movedName + ')');
+  // tap a button → change name, link, color
+  await ev.locator('.lk').nth(0).click();
+  await t.waitForSelector('#sheet:not(.hidden)');
+  await t.fill('#shName', 'Flippity Groups (old)');
+  await t.fill('#shUrl', 'https://script.google.com/x/exec');
+  await t.click('#shColors [data-c="#1d4ed8"]');
+  ok(/Flippity Groups \(old\)/.test(await ev.locator('.lk').nth(0).innerText()), 'name changes on the button right away');
+  const bg = await ev.locator('.lk').nth(0).evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
+  ok(bg[0] === 'rgb(29, 78, 216)' && bg[1] === 'rgb(255, 255, 255)', 'button color blue with white words (easy to read)');
+  await t.click('#shDone');
+  // group look: group color, button color, font, size
+  await ev.locator('[data-x=style]').click();
+  await ev.locator('[data-x=gcolor][data-c="#10303b"]').click();
+  await t.locator('#groups .group').nth(1).locator('[data-x=bcolor][data-c="#fde68a"]').click();
+  await t.locator('#groups .group').nth(1).locator('select[data-x=font]').selectOption('Comic Neue');
+  await t.locator('#groups .group').nth(1).locator('[data-x=size][data-v=l]').click();
+  const g1 = t.locator('#groups .group').nth(1);
+  const look = await g1.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).fontFamily, getComputedStyle(e.querySelector('.lk:nth-child(2)')).backgroundColor, getComputedStyle(e.querySelector('.lk')).fontSize]);
+  ok(look[0] === 'rgb(16, 48, 59)' && /Comic Neue/.test(look[1]) && look[2] === 'rgb(253, 230, 138)' && look[3] === '19px', 'group color, button color, font and size: ' + look.join(' | '));
+  // add a button and a group
+  await g1.locator('[data-x=add]').click();
+  await t.fill('#shName', 'Kelp news'); await t.fill('#shUrl', 'kelpwatch.org'); await t.click('#shDone');
+  await t.click('#addGroup');
+  await t.locator('#groups .group').last().locator('.g-title').fill('Labs to grade');
+  await t.locator('#groups .group').last().locator('[data-x=add]').click();
+  await t.fill('#shName', 'Microscope'); await t.fill('#shUrl', 'https://avilaja-schs.github.io/microscope/'); await t.click('#shDone');
+  // bad link is refused
+  await g1.locator('.lk').nth(0).click(); await t.fill('#shUrl', 'ftp://bad'); await t.click('#shDone');
+  await t.click('#saveBtn'); await t.waitForFunction(() => /https/.test(document.getElementById('editMsg').textContent));
+  ok(true, 'a bad link is refused');
+  await t.locator('#groups .group').nth(1).locator('.lk').nth(0).click(); await t.fill('#shUrl', 'https://script.google.com/x/exec'); await t.click('#shDone');
+  await t.screenshot({ path: '/tmp/claude-0/s/399281964540/scratchpad/teacher-edit.png', fullPage: true });
+  await t.click('#saveBtn'); await t.waitForSelector('#editbar.hidden', { state: 'attached' });
   await t.reload(); await t.waitForSelector('#home:not(.hidden)');
-  const ev = await t.locator('.group').nth(1).locator('a').first().innerText();
-  ok(ev === 'Flippity Groups (old)', 'renamed + moved link saved after reload');
+  const v1 = t.locator('.group').nth(1);
+  ok((await v1.locator('a').first().innerText()) === 'Flippity Groups (old)', 'saved after reload: moved + renamed');
+  const lk2 = await v1.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector('a')).backgroundColor, getComputedStyle(e).fontFamily]);
+  ok(lk2[0] === 'rgb(16, 48, 59)' && lk2[1] === 'rgb(29, 78, 216)' && /Comic Neue/.test(lk2[2]), 'saved after reload: colors + font');
+  ok(await t.locator('.group h3', { hasText: 'Labs to grade' }).count() === 1 && await t.locator('a.lk', { hasText: 'Kelp news' }).getAttribute('href') === 'https://kelpwatch.org', 'saved: new group + new button (https:// added)');
+  // Cancel throws away changes (2 taps)
+  await t.click('#editBtn'); await t.waitForSelector('#groups .group.edit');
+  await t.locator('#groups .group').nth(0).locator('.g-title').fill('Changed!');
+  await t.click('#cancelBtn'); ok(await t.locator('#cancelBtn').innerText() === 'Sure?', 'Cancel with changes asks "Sure?"');
+  await t.click('#cancelBtn'); await t.waitForSelector('#editbar.hidden', { state: 'attached' });
+  ok((await t.locator('.group h3').first().textContent()) !== 'Changed!', 'Cancel keeps the old links');
 
   // grading-period countdown
   await t.waitForFunction(() => /ends in/.test(document.getElementById('gpTitle').textContent));

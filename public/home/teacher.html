@@ -78,20 +78,42 @@
   .big .bw small { display: block; font-size: .42em; color: #557481; font-weight: 400; }
   .big .bu { color: #557481; font-size: 18px; max-width: 90vw; overflow-wrap: anywhere; }
 
-  /* my links */
+  /* my links (view + edit). Group look: background color, button color, font, size (S M L XL) */
   .links-search { width: 100%; max-width: 420px; }
-  .group { margin-top: 18px; }
-  .group h3 { margin: 0 0 8px; font-size: 17px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-  .lk { display: flex; align-items: center; min-height: 52px; text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 8px 14px; font-weight: 500; }
-  .lk:hover { border-color: var(--accent); }
-  .group.mine .lk { background: #fffbe6; border-color: var(--gold); font-weight: 700; font-size: 18px; min-height: 64px; }
-  .eg { border: 2px dashed var(--line); border-radius: 14px; padding: 12px; margin-top: 12px; }
-  .eg-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-  .eg-head input { flex: 1 1 220px; font-weight: 700; }
-  .er { display: grid; grid-template-columns: 1fr 2fr auto auto auto; gap: 6px; margin-bottom: 6px; }
-  @media (max-width: 700px) { .er { grid-template-columns: 1fr 1fr; } .er .e-url { grid-column: 1 / -1; order: -1; } }
-  .er input { width: 100%; }
+  .group { margin-top: 16px; border-radius: 16px; }
+  .group.tinted { padding: 14px 16px 16px; }
+  .group h3 { margin: 0 0 8px; font-size: var(--gt, 17px); text-transform: uppercase; letter-spacing: .05em; color: var(--gtc, var(--muted)); }
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--bw, 210px), 1fr)); gap: 8px; min-height: 52px; }
+  .lk { font: inherit; text-align: left; display: flex; align-items: center; gap: 8px; min-height: var(--bh, 52px); font-size: var(--bf, 16px);
+        text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 8px 14px; font-weight: 500; overflow-wrap: anywhere; }
+  .lk:hover { filter: brightness(.96); border-color: var(--accent); }
+  .group.mine .lk { background: #fffbe6; border-color: var(--gold); font-weight: 700; }
+  /* edit mode */
+  #linksPanel.editing { border-color: var(--accent); border-style: dashed; padding-bottom: 90px; }
+  .group.edit { outline: 2px dashed var(--line); outline-offset: 4px; padding: 10px; margin-top: 22px; }
+  .g-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .g-handle { cursor: grab; font-size: 22px; padding: 6px 10px; border-radius: 10px; background: #eef4f5; color: var(--ink); user-select: none; touch-action: none; min-height: 44px; display: inline-flex; align-items: center; }
+  .g-head .g-title { flex: 1 1 220px; font-weight: 700; }
+  .group.edit .lk { cursor: grab; touch-action: manipulation; }
+  .group.edit .lk::before { content: "⠿"; opacity: .55; font-weight: 400; }
+  .group.edit .lk.sel { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .add-btn { margin-top: 8px; font: inherit; border: 2px dashed var(--line); background: rgba(255,255,255,.7); color: var(--accent); border-radius: 12px; padding: 10px 14px; min-height: 48px; font-weight: 700; cursor: pointer; }
+  .sortable-ghost { opacity: .35; }
+  .sortable-chosen { box-shadow: 0 8px 20px rgba(16,48,59,.25); }
+  .style-panel { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; display: grid; gap: 10px; color: var(--ink); }
+  .style-panel .lbl { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .sw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sw button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+  .sw button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .sw button.none { background: repeating-linear-gradient(45deg, #fff 0 6px, #e3ecee 6px 12px); }
+  .sw input[type=color] { width: 44px; height: 40px; padding: 2px; border-radius: 10px; cursor: pointer; }
+  .editbar { position: sticky; bottom: 0; z-index: 30; margin: 20px -22px -90px; padding: 12px 22px; background: #10303b; color: #fff; border-radius: 0 0 16px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .editbar .hint { flex: 1 1 260px; font-size: 15px; color: #b9d3da; }
+  /* sheet for one button */
+  .sheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(560px, 100%); background: #fff; border: 2px solid var(--line); border-bottom: 0;
+           border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(16,48,59,.2); padding: 18px 20px 20px; z-index: 45; display: grid; gap: 10px; max-height: 85vh; overflow-y: auto; }
+  .sheet label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .sheet input:not([type=color]) { width: 100%; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #10303b; color: #fff; padding: 12px 20px; border-radius: 12px; z-index: 60; font-weight: 500; }
 </style>
 </head>
@@ -179,30 +201,24 @@
       <ul class="sl-list" id="permList"></ul>
     </div>
 
-    <!-- my links -->
+    <!-- my links (✎ Edit turns this same panel into drag-and-drop edit mode) -->
     <div class="panel" id="linksPanel">
       <div class="panel-head">
-        <h2>My links</h2>
-        <div class="row">
+        <h2 id="linksTitle">My links</h2>
+        <div class="row" id="viewTools">
           <input class="links-search" id="lq" type="search" placeholder="Search my links">
           <button class="btn ghost" id="editBtn" type="button">✎ Edit my links</button>
         </div>
       </div>
       <div id="groups"></div>
-      <div class="tip">Group maker and Classroom Screen open only when this browser is signed in to Google as <b>avilaja@esuhsd.org</b>, because they're set to “Only myself.” If Google says you need access, switch Google accounts (your picture, top right in Google).</div>
-    </div>
-
-    <!-- editing my links -->
-    <div class="panel hidden" id="editor">
-      <div class="panel-head"><h2>Edit my links</h2></div>
-      <p class="muted" style="margin-top:0">Change names and links, move them with ↑ ↓, or add groups. Links start with https://.</p>
-      <div id="editGroups"></div>
-      <div class="row" style="margin-top:14px"><button class="btn ghost small" id="addGroup" type="button">＋ Add a group</button></div>
-      <div class="row" style="margin-top:18px">
-        <button class="btn" id="saveBtn" type="button">💾 Save</button>
-        <button class="btn ghost" id="cancelBtn" type="button">Cancel</button>
+      <div class="tip" id="linksTip">Group maker and Classroom Screen open only when this browser is signed in to Google as <b>avilaja@esuhsd.org</b>, because they're set to “Only myself.” If Google says you need access, switch Google accounts (your picture, top right in Google).</div>
+      <div class="editbar hidden" id="editbar">
+        <span class="hint">Drag a button to move it (also into another group). Drag ⠿ to move a group. Tap a button to change it.</span>
+        <button class="btn ghost small" id="addGroup" type="button" style="background:transparent;color:#fff;border-color:#557481">＋ Add a group</button>
+        <button class="btn ghost" id="cancelBtn" type="button" style="background:transparent;color:#fff;border-color:#557481">Cancel</button>
+        <button class="btn" id="saveBtn" type="button" style="background:#f5c518;color:#10303b">💾 Save</button>
+        <span class="msg" id="editMsg" role="status" style="flex-basis:100%;margin:0;color:#fff"></span>
       </div>
-      <p class="msg" id="editMsg" role="status"></p>
     </div>
   </section>
 </main>
@@ -218,6 +234,15 @@
   </div>
 </div>
 <div class="toast hidden" id="toast" role="status"></div>
+
+<!-- edit one button (opens when you tap a button in edit mode) -->
+<div class="sheet hidden" id="sheet" role="dialog" aria-label="Change this button">
+  <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">Change this button</h2><button class="btn small" id="shDone" type="button">Done</button></div>
+  <label>Name on the button<input id="shName" autocomplete="off"></label>
+  <label>Link (where it goes)<input id="shUrl" type="url" placeholder="https://…" autocomplete="off"></label>
+  <div><div class="lbl" style="font-size:14px;font-weight:700;color:var(--muted);margin-bottom:6px">Button color</div><div class="sw" id="shColors"></div></div>
+  <div class="row"><a class="btn ghost small" id="shOpen" href="#" target="_blank" rel="noopener">Open ↗ (test it)</a><button class="btn ghost small danger" id="shDel" type="button">✕ Delete this button</button></div>
+</div>
 
 <script>
 var KEY = 'avs-teacher-token';
@@ -363,7 +388,7 @@ function onLinkClick(e) {
 }
 $('slToday').addEventListener('click', onLinkClick);
 $('permList').addEventListener('click', onLinkClick);
-$('permBtn').onclick = function () { $('slPanel').classList.add('hidden'); $('linksPanel').classList.add('hidden'); $('editor').classList.add('hidden'); $('permPanel').classList.remove('hidden'); renderLinks(); $('permQ').focus(); };
+$('permBtn').onclick = function () { $('slPanel').classList.add('hidden'); if (editing) { setEditing(false); renderGroups(); } $('linksPanel').classList.add('hidden'); $('permPanel').classList.remove('hidden'); renderLinks(); $('permQ').focus(); };
 $('permBack').onclick = function () { $('permPanel').classList.add('hidden'); $('slPanel').classList.remove('hidden'); $('linksPanel').classList.remove('hidden'); };
 $('permQ').addEventListener('input', renderLinks);
 $('permTags').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) { permTag = c.dataset.tag; renderLinks(); } });
@@ -383,62 +408,205 @@ $('bigFull').onclick = function () { var el = $('big'); (el.requestFullscreen ? 
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('big').classList.contains('hidden')) closeBig(); });
 
 /* ================= my links ================= */
+// Group look: color (group background), btn (button color), font, size; a button can have its own color.
+var FONTS = ['Lexend', 'Atkinson Hyperlegible', 'Nunito', 'Poppins', 'Montserrat', 'Roboto', 'Open Sans', 'Merriweather', 'Comic Neue', 'Patrick Hand', 'Fredoka', 'Oswald'];
+var SIZES = { s: { f: 14, h: 44, t: 15, w: 170 }, m: { f: 16, h: 52, t: 17, w: 210 }, l: { f: 19, h: 62, t: 20, w: 240 }, xl: { f: 23, h: 76, t: 24, w: 280 } };
+var SIZE_NAMES = { s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large' };
+var COLORS = ['#ffffff', '#eef2f3', '#fff3b0', '#fde68a', '#f5c518', '#ffedd5', '#fb923c', '#fce7f3', '#f472b6', '#b3261e',
+  '#ede9fe', '#8b5cf6', '#6d28d9', '#dbeafe', '#3b82f6', '#1d4ed8', '#dff1f3', '#0a7584', '#e3f2e8', '#2e7d4f', '#10303b'];
+var editing = false, draft = null, sel = null, sorters = [];
+var fontsLoaded = {};
+// Load Google Fonts the first time a font is used
+function needFonts(list) {
+  var want = list.filter(function (f) { return f && f !== 'Lexend' && !fontsLoaded[f]; });
+  if (!want.length) return;
+  want.forEach(function (f) { fontsLoaded[f] = 1; });
+  var l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?' + want.map(function (f) { return 'family=' + f.replace(/ /g, '+') + ':wght@400;700'; }).join('&') + '&display=swap';
+  document.head.appendChild(l);
+}
+// Dark or light words, whichever is easier to read on that color
+function textOn(c) {
+  if (!/^#[0-9a-f]{6}$/i.test(c || '')) return '#10303b';
+  var v = [1, 3, 5].map(function (i) { var x = parseInt(c.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+  var L = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0587) ? '#ffffff' : '#10303b';   // compare contrast with white vs. #10303b
+}
+function groupAttrs(g, gi) {
+  var z = SIZES[g.size] || SIZES.m;
+  var st = '--bf:' + z.f + 'px;--bh:' + z.h + 'px;--gt:' + z.t + 'px;--bw:' + z.w + 'px;';
+  if (g.font) st += "font-family:'" + g.font + "', Lexend, Verdana, sans-serif;";   // single quotes: this goes inside style="…"
+  if (g.color) st += 'background:' + g.color + ';--gtc:' + textOn(g.color) + ';';
+  return ' class="group' + (g.color ? ' tinted' : '') + (gi === 0 && !g.btn ? ' mine' : '') + (editing ? ' edit' : '') + '" style="' + st + '"';
+}
+function btnStyle(g, l) {
+  var c = l.color || g.btn;
+  if (!c) return '';
+  return ' style="background:' + c + ';color:' + textOn(c) + ';border-color:' + (c === '#ffffff' ? 'var(--line)' : c) + '"';
+}
 function renderGroups() {
+  if (editing) return renderEdit();
+  needFonts(groups.map(function (g) { return g.font; }));
   var q = fold($('lq').value.trim());
   var html = groups.map(function (g, gi) {
     var ls = g.links.filter(function (l) { return l.url && (!q || fold(l.name + ' ' + g.title).indexOf(q) >= 0); });
     if (!ls.length) return '';
-    return '<div class="group' + (gi === 0 ? ' mine' : '') + '"><h3>' + esc(g.title) + '</h3><div class="lgrid">' +
-      ls.map(function (l) { return '<a class="lk" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>'; }).join('') + '</div></div>';
+    return '<div' + groupAttrs(g, gi) + '><h3>' + esc(g.title) + '</h3><div class="lgrid">' +
+      ls.map(function (l) { return '<a class="lk" href="' + esc(l.url) + '" target="_blank" rel="noopener"' + btnStyle(g, l) + '>' + esc(l.name) + '</a>'; }).join('') + '</div></div>';
   }).join('');
   $('groups').innerHTML = html || '<p class="muted">No links match.</p>';
 }
 $('lq').addEventListener('input', renderGroups);
 
-function erRow(l) {
-  return '<div class="er"><input class="e-name" aria-label="Name" placeholder="Name" value="' + esc(l.name) + '">' +
-    '<input class="e-url" aria-label="Link" placeholder="https://…" value="' + esc(l.url) + '">' +
-    '<button class="btn ghost small" data-m="up" type="button" aria-label="Move up">↑</button>' +
-    '<button class="btn ghost small" data-m="down" type="button" aria-label="Move down">↓</button>' +
-    '<button class="btn ghost small danger" data-m="del" type="button" aria-label="Remove">✕</button></div>';
+// ---- edit mode: same look, but drag and drop ----
+function swatches(kind, cur, withNone) {
+  return '<div class="sw" role="group">' + (withNone ? '<button type="button" class="none" data-x="' + kind + '" data-c="" aria-label="None" title="None" aria-pressed="' + !cur + '"></button>' : '') +
+    COLORS.map(function (c) { return '<button type="button" data-x="' + kind + '" data-c="' + c + '" style="background:' + c + '" aria-label="' + c + '" title="' + c + '" aria-pressed="' + (cur === c) + '"></button>'; }).join('') +
+    '<input type="color" data-x="' + kind + 'c" value="' + (cur || '#ffffff') + '" aria-label="Pick any color" title="Pick any color"></div>';
 }
-function egBox(g) {
-  return '<div class="eg"><div class="eg-head"><input class="g-title" aria-label="Group name" placeholder="Group name" value="' + esc(g.title) + '">' +
-    '<button class="btn ghost small" data-m="gup" type="button">↑ Group</button><button class="btn ghost small" data-m="gdown" type="button">↓ Group</button>' +
-    '<button class="btn ghost small danger" data-m="gdel" type="button">✕ Group</button></div>' +
-    '<div class="rows">' + g.links.map(erRow).join('') + '</div>' +
-    '<button class="btn ghost small" data-m="add" type="button">＋ Add a link</button></div>';
+function stylePanel(g) {
+  return '<div class="style-panel">' +
+    '<div><div class="lbl">Group color (behind the buttons)</div>' + swatches('gcolor', g.color, true) + '</div>' +
+    '<div><div class="lbl">Button color (all buttons in this group)</div>' + swatches('bcolor', g.btn, true) + '</div>' +
+    '<div class="row"><label class="lbl" style="display:grid;gap:4px">Font<select data-x="font">' + FONTS.map(function (f) {
+      return '<option value="' + (f === 'Lexend' ? '' : f) + '"' + ((g.font || '') === (f === 'Lexend' ? '' : f) ? ' selected' : '') + ' style="font-family:\'' + f + '\'">' + f + '</option>'; }).join('') + '</select></label>' +
+    '<div><div class="lbl">Size</div><div class="chips">' + ['s', 'm', 'l', 'xl'].map(function (k) {
+      return '<button type="button" class="chip" data-x="size" data-v="' + k + '" aria-pressed="' + ((g.size || 'm') === k) + '">' + SIZE_NAMES[k] + '</button>'; }).join('') + '</div></div></div>' +
+    '<div class="row"><button type="button" class="btn ghost small" data-x="all">Use this look for every group</button>' +
+    '<button type="button" class="btn ghost small" data-x="reset">Back to plain</button><button type="button" class="btn small" data-x="style">Done</button></div></div>';
+}
+function renderEdit() {
+  needFonts(FONTS);
+  sorters.forEach(function (s) { s.destroy(); }); sorters = [];
+  $('groups').innerHTML = draft.map(function (g, gi) {
+    return '<div' + groupAttrs(g, gi) + ' data-g="' + gi + '"><div class="g-head">' +
+      '<span class="g-handle" title="Drag to move this group" aria-label="Drag to move this group">⠿</span>' +
+      '<input class="g-title" data-x="title" value="' + esc(g.title) + '" placeholder="Group name" aria-label="Group name">' +
+      '<button type="button" class="btn ghost small" data-x="style" aria-expanded="' + !!g._open + '">🎨 Style</button>' +
+      '<button type="button" class="btn ghost small danger" data-x="gdel">✕ Group</button></div>' +
+      (g._open ? stylePanel(g) : '') +
+      '<div class="lgrid" data-g="' + gi + '">' + g.links.map(function (l, li) {
+        return '<button type="button" class="lk' + (sel && sel[0] === gi && sel[1] === li ? ' sel' : '') + '" data-l="' + li + '"' + btnStyle(g, l) + '>' +
+          (esc(l.name) || '<i>(no name)</i>') + (l.url ? '' : ' ⚠') + '</button>';
+      }).join('') + '</div>' +
+      '<button type="button" class="add-btn" data-x="add">＋ Add a button</button></div>';
+  }).join('') || '<p class="muted">No groups. Press ＋ Add a group.</p>';
+  if (!window.Sortable) return;
+  // buttons: drag inside a group or into another group
+  document.querySelectorAll('#groups .lgrid').forEach(function (el) {
+    sorters.push(Sortable.create(el, { group: 'links', animation: 150, delay: 150, delayOnTouchOnly: true, ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen',
+      onEnd: function (e) {
+        if (e.from === e.to && e.oldIndex === e.newIndex) return;
+        var a = +e.from.dataset.g, b = +e.to.dataset.g;
+        var moved = draft[a].links.splice(e.oldIndex, 1)[0];
+        draft[b].links.splice(e.newIndex, 0, moved);
+        if (sel && sel[0] === a && sel[1] === e.oldIndex) sel = [b, e.newIndex]; else closeSheet();
+        setTimeout(renderEdit, 0);
+      } }));
+  });
+  // groups: drag the ⠿ handle
+  sorters.push(Sortable.create($('groups'), { handle: '.g-handle', draggable: '.group', animation: 150, ghostClass: 'sortable-ghost',
+    onEnd: function (e) {
+      if (e.oldIndex === e.newIndex) return;
+      draft.splice(e.newIndex, 0, draft.splice(e.oldIndex, 1)[0]);
+      closeSheet(); setTimeout(renderEdit, 0);
+    } }));
+}
+function loadSortable() {
+  return window.Sortable ? Promise.resolve() : new Promise(function (ok, no) {
+    var sc = document.createElement('script'); sc.src = '/home/sortable.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+  });
+}
+function setEditing(on) {
+  editing = on;
+  $('linksPanel').classList.toggle('editing', on);
+  $('viewTools').classList.toggle('hidden', on); $('linksTip').classList.toggle('hidden', on);
+  $('editbar').classList.toggle('hidden', !on);
+  $('linksTitle').textContent = on ? 'Editing my links' : 'My links';
+  if (!on) { closeSheet(); sorters.forEach(function (s) { s.destroy(); }); sorters = []; }
 }
 function startEdit() {
-  $('editGroups').innerHTML = groups.map(egBox).join('');
-  msg('editMsg');
-  $('linksPanel').classList.add('hidden'); $('editor').classList.remove('hidden'); $('editor').scrollIntoView({ block: 'start' });
+  draft = JSON.parse(JSON.stringify(groups)); sel = null; msg('editMsg');
+  $('lq').value = '';
+  setEditing(true);
+  loadSortable().then(renderEdit, function () { renderEdit(); toast('Drag and drop could not load. Try again.'); });
+  $('linksPanel').scrollIntoView({ block: 'start' });
 }
-$('editGroups').addEventListener('click', function (e) {
-  var b = e.target.closest('button[data-m]'); if (!b) return;
-  var m = b.dataset.m, row = b.closest('.er'), box = b.closest('.eg');
-  if (m === 'up' && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
-  else if (m === 'down' && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
-  else if (m === 'del') row.remove();
-  else if (m === 'add') { box.querySelector('.rows').insertAdjacentHTML('beforeend', erRow({ name: '', url: '' })); box.querySelector('.rows').lastElementChild.querySelector('input').focus(); }
-  else if (m === 'gup' && box.previousElementSibling) box.parentNode.insertBefore(box, box.previousElementSibling);
-  else if (m === 'gdown' && box.nextElementSibling) box.parentNode.insertBefore(box.nextElementSibling, box);
-  else if (m === 'gdel') sure(b, function () { box.remove(); });
-});
-$('addGroup').onclick = function () { $('editGroups').insertAdjacentHTML('beforeend', egBox({ title: '', links: [{ name: '', url: '' }] })); $('editGroups').lastElementChild.querySelector('input').focus(); };
 $('editBtn').onclick = startEdit;
-$('cancelBtn').onclick = function () { $('editor').classList.add('hidden'); $('linksPanel').classList.remove('hidden'); };
+
+// typing a group name
+$('groups').addEventListener('input', function (e) {
+  if (!editing) return;
+  var box = e.target.closest('.group'); if (!box) return;
+  var g = draft[+box.dataset.g];
+  if (e.target.dataset.x === 'title') g.title = e.target.value;
+  if (e.target.dataset.x === 'gcolorc' || e.target.dataset.x === 'bcolorc') { g[e.target.dataset.x === 'gcolorc' ? 'color' : 'btn'] = e.target.value.toLowerCase(); clearTimeout(renderEdit.t); renderEdit.t = setTimeout(renderEdit, 120); }
+});
+$('groups').addEventListener('change', function (e) {
+  if (!editing || e.target.dataset.x !== 'font') return;
+  draft[+e.target.closest('.group').dataset.g].font = e.target.value; renderEdit();
+});
+$('groups').addEventListener('click', function (e) {
+  if (!editing) return;
+  var t = e.target.closest('[data-x], .lk'); if (!t) return;
+  var box = t.closest('.group'), gi = +box.dataset.g, g = draft[gi], x = t.dataset.x;
+  if (t.classList.contains('lk')) { openSheet(gi, +t.dataset.l); return; }
+  if (x === 'style') { g._open = !g._open; renderEdit(); }
+  else if (x === 'gcolor') { g.color = t.dataset.c; renderEdit(); }
+  else if (x === 'bcolor') { g.btn = t.dataset.c; renderEdit(); }
+  else if (x === 'size') { g.size = t.dataset.v === 'm' ? '' : t.dataset.v; renderEdit(); }
+  else if (x === 'reset') { g.color = g.btn = g.font = g.size = ''; renderEdit(); }
+  else if (x === 'all') { draft.forEach(function (o) { o.color = g.color; o.btn = g.btn; o.font = g.font; o.size = g.size; }); renderEdit(); toast('Every group now looks like this one'); }
+  else if (x === 'add') { g.links.push({ name: 'New button', url: '' }); renderEdit(); openSheet(gi, g.links.length - 1); $('shName').select(); }
+  else if (x === 'gdel') sure(t, function () { draft.splice(gi, 1); closeSheet(); renderEdit(); });
+});
+$('addGroup').onclick = function () {
+  draft.push({ title: 'New group', links: [], _open: false });
+  renderEdit();
+  var boxes = document.querySelectorAll('#groups .group'), last = boxes[boxes.length - 1];
+  last.scrollIntoView({ block: 'center' }); last.querySelector('.g-title').select();
+};
+
+// ---- sheet for one button ----
+function openSheet(gi, li) {
+  sel = [gi, li];
+  var l = draft[gi].links[li];
+  $('shName').value = l.name; $('shUrl').value = l.url;
+  paintSheetColors();
+  $('shOpen').href = l.url || '#';
+  $('sheet').classList.remove('hidden');
+  renderEdit();
+}
+function paintSheetColors() {
+  var g = draft[sel[0]], l = g.links[sel[1]];
+  $('shColors').innerHTML = swatches('lcolor', l.color, false).replace('<div class="sw" role="group">', '<div class="sw" role="group"><button type="button" class="chip" data-x="lcolor" data-c="" aria-pressed="' + !l.color + '" style="width:auto;border-radius:999px;padding:0 12px">Same as group</button>');
+}
+function closeSheet() { $('sheet').classList.add('hidden'); sel = null; document.querySelectorAll('#groups .lk.sel').forEach(function (b) { b.classList.remove('sel'); }); }
+function selLink() { return sel && draft[sel[0]] && draft[sel[0]].links[sel[1]]; }
+$('shName').addEventListener('input', function () { var l = selLink(); if (l) { l.name = this.value; renderEdit(); } });
+$('shUrl').addEventListener('input', function () { var l = selLink(); if (l) { l.url = this.value.trim(); $('shOpen').href = l.url || '#'; renderEdit(); } });
+$('shColors').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-x=lcolor]'); var l = selLink(); if (!b || !l) return;
+  l.color = b.dataset.c; paintSheetColors(); renderEdit();
+});
+$('shColors').addEventListener('input', function (e) { var l = selLink(); if (l && e.target.type === 'color') { l.color = e.target.value.toLowerCase(); renderEdit(); } });
+$('shDone').onclick = closeSheet;
+$('shDel').onclick = function () { var b = this; sure(b, function () { draft[sel[0]].links.splice(sel[1], 1); closeSheet(); renderEdit(); }); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').classList.contains('hidden')) closeSheet(); });
+
+$('cancelBtn').onclick = function () {
+  var b = this;
+  if (JSON.stringify(draft) === JSON.stringify(groups)) { setEditing(false); renderGroups(); return; }
+  sure(b, function () { setEditing(false); renderGroups(); toast('Changes not saved'); });
+};
 $('saveBtn').onclick = function () {
-  var gs = Array.prototype.map.call(document.querySelectorAll('#editGroups .eg'), function (box) {
-    return { title: box.querySelector('.g-title').value, links: Array.prototype.map.call(box.querySelectorAll('.er'), function (r) {
-      var u = r.querySelector('.e-url').value.trim();
-      if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
-      return { name: r.querySelector('.e-name').value, url: u };
-    }) };
+  var gs = draft.map(function (g) {
+    return { title: g.title, color: g.color || '', btn: g.btn || '', font: g.font || '', size: g.size || '',
+      links: g.links.map(function (l) { var u = (l.url || '').trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; return { name: l.name, url: u, color: l.color || '' }; }) };
   });
   $('saveBtn').disabled = true; msg('editMsg', 'Saving…');
-  call('saveMyTools', [gs]).then(function (v) { groups = v.groups; renderGroups(); $('editor').classList.add('hidden'); $('linksPanel').classList.remove('hidden'); toast('Links saved'); })
-    .catch(function (e) { msg('editMsg', e.message, true); })
+  call('saveMyTools', [gs]).then(function (v) { groups = v.groups; setEditing(false); renderGroups(); toast('Links saved'); })
+    .catch(function (e) { msg('editMsg', e.message, true); $('editMsg').style.color = '#ffd2cc'; })
     .then(function () { $('saveBtn').disabled = false; });
 };
 

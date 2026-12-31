@@ -30,19 +30,27 @@ export async function myTools(ctx) {
   if (!v || !Array.isArray(v.groups)) v = TEACHER_LINKS;
   return { name: ctx.user.name, email: ctx.user.email, groups: v.groups };
 }
+// Look of a group (all optional): color = group background, btn = button color,
+// font = one of LINK_FONTS, size = s / m / l / xl. A single button can have its own color.
+export const LINK_FONTS = ['Lexend', 'Atkinson Hyperlegible', 'Nunito', 'Poppins', 'Montserrat', 'Roboto', 'Open Sans',
+  'Merriweather', 'Comic Neue', 'Patrick Hand', 'Fredoka', 'Oswald'];
+const hex = (c) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c).toLowerCase() : '');
 export async function saveMyTools(ctx, groups) {
   mustAdmin(ctx);
   if (!Array.isArray(groups) || groups.length > 40) fail('Too many groups (40 at most).');
   let count = 0;
   const clean = groups.map((g) => ({
     title: clip(g && g.title, 80),
-    links: (Array.isArray(g && g.links) ? g.links : []).map((x) => ({ name: clip(x && x.name, 80), url: clip(x && x.url, 2000) }))
+    color: hex(g && g.color), btn: hex(g && g.btn),
+    font: LINK_FONTS.indexOf(g && g.font) >= 0 ? g.font : '',
+    size: ['s', 'm', 'l', 'xl'].indexOf(g && g.size) >= 0 ? g.size : '',
+    links: (Array.isArray(g && g.links) ? g.links : []).map((x) => ({ name: clip(x && x.name, 80), url: clip(x && x.url, 2000), color: hex(x && x.color) }))
       .filter((x) => x.name || x.url)
   })).filter((g) => g.title || g.links.length);
   for (const g of clean) {
     for (const x of g.links) {
       count++;
-      if (!x.name) fail('Every link needs a name.');
+      if (!x.name) fail('Every button needs a name.');
       if (x.url && !/^https?:\/\/[^\s"'<>]+$/.test(x.url)) fail('"' + x.name + '": the link must start with https://');
     }
   }

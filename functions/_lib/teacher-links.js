@@ -3,7 +3,7 @@
 // plus a top group with the teacher versions of her own tools.
 // She edits them on the page afterwards (saved in the database), so this file is only the start.
 const CP = 'https://script.google.com/a/macros/esuhsd.org/s/AKfycbzfd_p4k-8s78ZaQltxn5GTnrAHx01C73_9iBYHDMXjqH8CzwrKpq7kFUaKzlpxPin3/exec';
-const g = (title, list) => ({ title, links: list.map(([name, url]) => ({ name, url })) });
+const g = (title, list, look) => Object.assign({ title, links: list.map(([name, url]) => ({ name, url })) }, look || {});
 
 export const TEACHER_LINKS = {
   groups: [
@@ -11,7 +11,7 @@ export const TEACHER_LINKS = {
       ['Group maker', CP],
       ['Classroom Screen', CP + '?page=screen'],
       ['Study Cards', 'https://cards.avilasci.org/']
-    ]),
+    ], { btn: '#fde68a', size: 'l' }),
     g('Everyday Tools', [
       ['Classroom Screen', CP + '?page=screen'],   // the Google Site linked the GitHub practice copy
       ['Flippity Groups', CP],
