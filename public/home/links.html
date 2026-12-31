@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Short links · avilasci.org</title>
+<script>/* light/dark before the page draws: saved choice, else the device's setting */
+try { var t = localStorage.getItem('avs-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home/teacher-core.css">
+<style>
+  /* Short links page (avilasci.org/teacher/links): make avilasci.org/<word> links, show them big, keep the good ones */
+  /* short links */
+  .mk { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 860px) { .mk { grid-template-columns: 1fr 1fr; } .mk .url { grid-column: 1 / -1; } }
+  @media (max-width: 480px) { .mk { grid-template-columns: 1fr; } }
+  .mk label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .mk input { width: 100%; }
+  .sl-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+  .sl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .sl .w { font-weight: 700; font-size: 19px; min-width: 170px; }
+  .sl .u { flex: 1 1 200px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .sl .meta { font-size: 14px; color: var(--muted); }
+  .sl .tag { background: var(--soft); color: var(--accent); font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
+  .sl .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  /* big projector view */
+  .big { position: fixed; inset: 0; background: #fff; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; text-align: center; }
+  .big .bw { font-family: Verdana, sans-serif; font-weight: 700; color: #10303b; font-size: min(11vw, 22vh); line-height: 1.1; overflow-wrap: anywhere; }
+  .big .bw small { display: block; font-size: .42em; color: #557481; font-weight: 400; }
+  .big .bu { color: #557481; font-size: 18px; max-width: 90vw; overflow-wrap: anywhere; }
+
+  .sl { background: var(--panel); }
+</style>
+</head>
+<body>
+<header class="top-bar" id="topBar">
+  <div class="wrap">
+    <a class="brand" href="/teacher">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3ec1d0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      avilasci · Short links
+    </a>
+    <span class="row"><a class="btn ghost small" href="/teacher" style="background:transparent;color:#fff;border-color:#557481">← Teacher page</a><button type="button" class="theme-toggle" id="themeBtn"></button><span class="who" id="who"></span></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="signin" class="hidden">
+    <h1>Teacher sign in</h1>
+    <p class="muted">This page is only for Mr. Avila. Sign in with your school Google account.</p>
+    <div class="panel">
+      <div id="gsiBtn"></div>
+      <form id="devForm" class="row hidden" style="margin-top:14px">
+        <input name="email" placeholder="Test email (only on a test computer)" style="max-width:340px">
+        <button class="btn small" type="submit">Test sign in</button>
+      </form>
+      <p class="msg" id="signinMsg" role="status"></p>
+    </div>
+  </section>
+
+  <section id="home" class="hidden">
+    <div class="panel" id="slPanel" style="margin-top:0">
+      <div class="panel-head">
+        <h1 style="font-size:28px">Short links <span class="muted" style="font-size:17px;font-weight:400">avilasci.org/<i>word</i></span></h1>
+        <button class="btn ghost" id="permBtn" type="button">📌 Permanent links</button>
+      </div>
+      <div class="mk">
+        <label class="url">Link to shorten<input id="slUrl" type="url" placeholder="Paste a link: https://…" autocomplete="off"></label>
+        <label>Word (optional)<input id="slWord" placeholder="random word" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <label>Tag (optional)<input id="slTag" list="tagList" placeholder="Bio, Marine Bio…" autocomplete="off"></label>
+        <button class="btn" id="slMake" type="button" style="min-height:48px">Make link</button>
+      </div>
+      <datalist id="tagList"></datalist>
+      <label class="keep"><input type="checkbox" id="slForever"> Keep it forever (otherwise it is deleted after 24 hours)</label>
+      <p class="msg" id="slMsg" role="status"></p>
+      <div id="slToday"></div>
+    </div>
+
+    <div class="panel hidden" id="permPanel" style="margin-top:0">
+      <div class="panel-head">
+        <h1 style="font-size:28px">📌 Permanent links</h1>
+        <button class="btn ghost" id="permBack" type="button">← Make a link</button>
+      </div>
+      <div class="row"><input id="permQ" type="search" placeholder="Search words, links or tags" style="flex:1 1 260px"></div>
+      <div class="chips" id="permTags" style="margin-top:10px" role="group" aria-label="Show tag"></div>
+      <ul class="sl-list" id="permList"></ul>
+    </div>
+  </section>
+</main>
+
+<div class="big hidden" id="big" role="dialog" aria-modal="true" aria-label="Short link, big">
+  <div class="bw" id="bigWord"></div>
+  <div class="bu" id="bigUrl"></div>
+  <div class="row" style="justify-content:center">
+    <button class="btn" id="bigCopy" type="button">📋 Copy</button>
+    <button class="btn ghost" id="bigFull" type="button">⛶ Full screen</button>
+    <button class="btn ghost" id="bigClose" type="button">✕ Close (Esc)</button>
+  </div>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="/home/teacher-core.js"></script>
+<script>
+var links = [], tags = [], permTag = '';
+/* ================= short links ================= */
+function timeLeft(exp) {
+  var m = Math.max(0, Math.round((Date.parse(exp) - Date.now()) / 6e4));
+  return m >= 60 ? 'deleted in ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : 'deleted in ' + m + ' min';
+}
+function slItem(l) {
+  return '<li class="sl" data-w="' + esc(l.word) + '"><span class="w">' + SITE + '/' + esc(l.word) + '</span>' +
+    (l.tag ? '<span class="tag">' + esc(l.tag) + '</span>' : '') +
+    '<span class="u">' + esc(l.url) + '</span>' +
+    '<span class="meta">' + (l.expires ? timeLeft(l.expires) : '📌 forever') + ' · ' + (l.hits || 0) + ' visits</span>' +
+    '<span class="acts"><button class="btn small" data-a="big" type="button">Show big</button>' +
+    '<button class="btn ghost small" data-a="copy" type="button">📋 Copy</button>' +
+    (l.expires ? '<button class="btn ghost small" data-a="keep" type="button">📌 Keep forever</button>'
+               : '<button class="btn ghost small" data-a="tag" type="button">🏷 Tag</button><button class="btn ghost small" data-a="unkeep" type="button">⏱ Make 24 h</button>') +
+    '<button class="btn ghost small danger" data-a="del" type="button">✕ Delete</button></span></li>';
+}
+function renderLinks() {
+  $('tagList').innerHTML = tags.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+  var temp = links.filter(function (l) { return l.expires; });
+  var perm = links.filter(function (l) { return !l.expires; });
+  $('permBtn').textContent = '📌 Permanent links (' + perm.length + ')';
+  $('slToday').innerHTML = temp.length ? '<h3 style="margin:16px 0 0;font-size:17px">Today’s links (deleted after 24 hours)</h3><ul class="sl-list">' + temp.map(slItem).join('') + '</ul>' : '';
+  // permanent list: tag chips + search
+  var used = [];
+  perm.forEach(function (l) { if (l.tag && used.indexOf(l.tag) < 0) used.push(l.tag); });
+  if (permTag && used.indexOf(permTag) < 0) permTag = '';
+  $('permTags').innerHTML = ['' ].concat(used.sort()).map(function (t) {
+    return '<button type="button" class="chip" data-tag="' + esc(t) + '" aria-pressed="' + (t === permTag) + '">' + (t ? esc(t) : 'All') + '</button>';
+  }).join('');
+  var q = fold($('permQ').value.trim());
+  var shown = perm.filter(function (l) { return (!permTag || l.tag === permTag) && (!q || fold(l.word + ' ' + l.url + ' ' + l.tag).indexOf(q) >= 0); });
+  $('permList').innerHTML = shown.length ? shown.map(slItem).join('') : '<li class="muted">' + (perm.length ? 'No permanent links match.' : 'No permanent links yet. Tick “Keep it forever” when you make one, or press 📌 on a link.') + '</li>';
+}
+function loadLinks() { return call('linkList').then(function (v) { links = v.links; tags = v.tags; renderLinks(); }); }
+setInterval(function () { if (TC.me && links.some(function (l) { return l.expires; })) renderLinks(); }, 60000);
+
+$('slMake').onclick = function () {
+  var url = $('slUrl').value.trim();
+  if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+  msg('slMsg', 'Making…'); $('slMake').disabled = true;
+  call('linkMake', [url, $('slWord').value.trim(), $('slTag').value.trim(), $('slForever').checked]).then(function (l) {
+    msg('slMsg'); $('slUrl').value = ''; $('slWord').value = '';
+    return loadLinks().then(function () { showBig(l); });
+  }).catch(function (e) { msg('slMsg', e.message, true); }).then(function () { $('slMake').disabled = false; });
+};
+$('slUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('slMake').click(); });
+$('slWord').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('slMake').click(); });
+$('slWord').addEventListener('input', function () { this.value = this.value.toLowerCase().replace(/\s+/g, '-'); });
+
+function onLinkClick(e) {
+  var b = e.target.closest('button[data-a]'); if (!b) return;
+  var w = b.closest('.sl').dataset.w, l = links.filter(function (x) { return x.word === w; })[0]; if (!l) return;
+  var a = b.dataset.a, done = function (v) { links = v.links; tags = v.tags; renderLinks(); };
+  var fail = function (er) { toast(er.message); };
+  if (a === 'big') showBig(l);
+  else if (a === 'copy') copy('https://' + SITE + '/' + l.word);
+  else if (a === 'keep') call('linkUpdate', [w, { forever: true }]).then(function (v) { done(v); toast(SITE + '/' + w + ' is kept forever'); }, fail);
+  else if (a === 'unkeep') call('linkUpdate', [w, { forever: false }]).then(function (v) { done(v); toast(SITE + '/' + w + ' will be deleted in 24 hours'); }, fail);
+  else if (a === 'del') sure(b, function () { call('linkDelete', [w]).then(function (v) { done(v); toast('Deleted ' + SITE + '/' + w); }, fail); });
+  else if (a === 'tag') {
+    // small inline tag picker instead of a pop-up
+    var li = b.closest('.sl');
+    if (li.querySelector('.tagEdit')) return;
+    li.insertAdjacentHTML('beforeend', '<span class="row tagEdit" style="flex-basis:100%"><input list="tagList" value="' + esc(l.tag) + '" aria-label="Tag" placeholder="Tag (blank = none)"><button class="btn small" type="button" data-a="tagSave">Save tag</button></span>');
+    li.querySelector('.tagEdit input').focus();
+  } else if (a === 'tagSave') {
+    call('linkUpdate', [w, { tag: b.closest('.sl').querySelector('.tagEdit input').value.trim() }]).then(done, fail);
+  }
+}
+$('slToday').addEventListener('click', onLinkClick);
+$('permList').addEventListener('click', onLinkClick);
+function showPerm(on) {
+  $('slPanel').classList.toggle('hidden', on); $('permPanel').classList.toggle('hidden', !on);
+  try { history.replaceState(null, '', on ? '#permanent' : location.pathname + location.search); } catch (e) {}
+  if (on) { renderLinks(); $('permQ').focus(); }
+}
+$('permBtn').onclick = function () { showPerm(true); };
+$('permBack').onclick = function () { showPerm(false); };
+$('permQ').addEventListener('input', renderLinks);
+$('permTags').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) { permTag = c.dataset.tag; renderLinks(); } });
+
+// ---- big projector view ----
+var bigNow = null;
+function showBig(l) {
+  bigNow = l;
+  $('bigWord').innerHTML = '<small>' + SITE + '/</small>' + esc(l.word);
+  $('bigUrl').textContent = l.url;
+  $('big').classList.remove('hidden'); $('bigClose').focus();
+}
+function closeBig() { $('big').classList.add('hidden'); if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); }
+$('bigClose').onclick = closeBig;
+$('bigCopy').onclick = function () { if (bigNow) copy('https://' + SITE + '/' + bigNow.word); };
+$('bigFull').onclick = function () { var el = $('big'); (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(function () { toast('Press F11 (or the full-screen key) for full screen.'); }); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('big').classList.contains('hidden')) closeBig(); });
+
+
+window.addEventListener('hashchange', function () { if (TC.me) showPerm(location.hash === '#permanent'); });
+// Signed in? Load the links (the server refuses anyone who isn't Mr. Avila).
+TC.start(function () {
+  return call('linkList').then(function (v) {
+    links = v.links; tags = v.tags; renderLinks();
+    if (location.hash === '#permanent') showPerm(true);
+    return { email: v.email };
+  });
+});
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 //   avilasci.org            → home page (public/home/index.html): "This week" + search list read live from GitHub,
 //                             grading-period countdown from the database
 //   avilasci.org/teacher    → Mr. Avila's private teacher page (public/home/teacher.html)
+//   avilasci.org/teacher/links → his short links page (public/home/links.html)
 //   avilasci.org/<word>     → short link (made on the teacher page); unknown or expired → friendly "not found"
 //   www.avilasci.org        → sends people to avilasci.org
 //   cards.avilasci.org (and study-hub.avilaja.workers.dev) → Study Cards (public/index.html)
@@ -31,6 +32,7 @@ export default {
     const home = url.hostname === HOME_HOST || url.searchParams.get('site') === 'home';
     if (home && url.pathname === '/') return homePage(request, env, url);
     if (home && /^\/teacher\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/home/teacher', url), request));
+    if (home && /^\/teacher\/links\/?$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/home/links', url), request));
     // Short links: avilasci.org/kelp (letters, numbers, dashes; no dots, so files like privacy.html are never caught)
     const sl = /^\/([a-z][a-z0-9-]{1,29})\/?$/.exec(url.pathname);
     if (home && sl && okWord(sl[1])) {

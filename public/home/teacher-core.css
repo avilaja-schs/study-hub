@@ -1,0 +1,55 @@
+/* Shared look for Mr. Avila's private teacher pages (/teacher and /teacher/links).
+   Light and dark colors are variables; html[data-theme="dark"] switches them.
+   The teacher page's own "Page look" settings (background, section colors, button shape) set more variables on <body>. */
+:root { --bg: #f3f7f6; --panel: #ffffff; --soft: #eef4f5; --ink: #10303b; --muted: #557481; --line: #d3e1e4; --accent: #0a7584; --gold: #f5c518; --bad: #b3261e;
+        --tipbg: #fffbe6; --head: #10303b; --br: 12px; --bd: 2px; --sh: none; }
+html[data-theme="dark"] { --bg: #0e1a1f; --panel: #15262d; --soft: #1d343d; --ink: #e3eef1; --muted: #9db8c1; --line: #2b4652; --accent: #3ec1d0; --bad: #ff8a80;
+        --tipbg: #2a2610; --head: #08141a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Lexend, Verdana, sans-serif; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.hidden { display: none !important; }
+header.top-bar { background: var(--head); color: #fff; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+@media (max-width: 600px) { .wrap { padding: 0 14px; } }
+header.top-bar .wrap { padding-top: 12px; padding-bottom: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 21px; display: flex; gap: 10px; align-items: center; }
+.who { font-size: 15px; color: #b9d3da; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.who .btn.ghost, .theme-toggle { background: transparent; color: #fff; border: 2px solid #557481; }
+.theme-toggle { font: inherit; border-radius: 12px; min-height: 40px; min-width: 44px; padding: 6px 10px; cursor: pointer; font-size: 18px; }
+main.wrap { padding-top: 28px; padding-bottom: 56px; }
+h1 { margin: 0 0 4px; font-size: 32px; }
+h2 { margin: 0; font-size: 23px; }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 22px; margin-top: 20px; }
+.panel-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 46px; background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+html[data-theme="dark"] .btn:not(.ghost) { color: #08141a; }
+.btn.ghost { background: var(--panel); color: var(--ink); border: 2px solid var(--line); }
+.btn.small { padding: 7px 11px; min-height: 40px; font-size: 15px; }
+.btn.danger { color: var(--bad); }
+.btn.sure { background: var(--bad); color: #fff; border-color: var(--bad); }
+.btn:disabled { opacity: .55; cursor: default; }
+input, select { font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; min-height: 46px; background: var(--panel); color: var(--ink); }
+input[type=checkbox] { width: 24px; height: 24px; min-height: 0; accent-color: var(--accent); }
+.msg { margin-top: 10px; min-height: 1.3em; }
+.msg.bad { color: var(--bad); font-weight: 700; }
+.tip { background: var(--tipbg); border: 2px solid var(--gold); border-radius: 14px; padding: 12px 16px; margin-top: 16px; font-size: 15px; line-height: 1.5; }
+.keep { display: flex; gap: 10px; align-items: center; font-size: 16px; margin-top: 12px; cursor: pointer; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font: inherit; font-size: 15px; border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px; min-height: 40px; cursor: pointer; color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+html[data-theme="dark"] .chip[aria-pressed="true"] { color: #08141a; }
+/* color swatches */
+.sw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sw button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.sw button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sw button.none { background: repeating-linear-gradient(45deg, #fff 0 6px, #e3ecee 6px 12px); }
+.sw input[type=color] { width: 44px; height: 40px; padding: 2px; border-radius: 10px; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #10303b; color: #fff; padding: 12px 20px; border-radius: 12px; z-index: 60; font-weight: 500; }
+html[data-theme="dark"] .toast { background: #e3eef1; color: #10303b; }
+/* top bar with a light custom color: dark words */
+header.top-bar.light-head, header.top-bar.light-head .brand, header.top-bar.light-head .who { color: #10303b; }
+header.top-bar.light-head .theme-toggle, header.top-bar.light-head .who .btn.ghost, header.top-bar.light-head .row > .btn.ghost { color: #10303b !important; border-color: rgba(16,48,59,.45) !important; }

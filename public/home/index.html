@@ -6,12 +6,28 @@
 <title>Mr. Avila's Science · avilasci.org</title>
 <meta name="description" content="Free biology and marine biology labs, simulations and study tools by Mr. Avila, Silver Creek High.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a7584' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6'/%3E%3Cpath d='M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3'/%3E%3Cpath d='M7 15h10'/%3E%3C/svg%3E">
+<script>/* light/dark before the page draws: saved choice, else the device's setting */
+try { var t = localStorage.getItem('avs-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   .hidden { display: none !important; }
   /* Colors match Study Cards: teal accent, dark ink, soft gray-green background */
   :root { --bg: #f3f7f6; --ink: #10303b; --muted: #557481; --line: #d3e1e4; --accent: #0a7584; --bio: #2e7d4f; --gold: #f5c518; }
+  /* dark mode: same layout, darker colors */
+  html[data-theme="dark"] { --bg: #0e1a1f; --ink: #e3eef1; --muted: #9db8c1; --line: #2b4652; --accent: #3ec1d0; color-scheme: dark; }
+  html[data-theme="dark"] header { background: #08141a; }
+  html[data-theme="dark"] nav a.cta { background: #f5c518; color: #10303b; }
+  html[data-theme="dark"] .door, html[data-theme="dark"] .week, html[data-theme="dark"] .lab, html[data-theme="dark"] .search-box,
+  html[data-theme="dark"] .results a, html[data-theme="dark"] .say { background: #15262d; }
+  html[data-theme="dark"] .door.cards { background: #2a2610; border-color: #f5c518; }
+  html[data-theme="dark"] .door.cards .desc { color: #f3e6b0; }
+  html[data-theme="dark"] .door.cards .go { color: #f5c518 !important; }
+  html[data-theme="dark"] .door .go[style*="--bio"] { color: #6fcf97 !important; }
+  html[data-theme="dark"] .gp { background: #08141a; border: 2px solid var(--line); }
+  html[data-theme="dark"] .search .clear { background: #1d343d; }
+  html[data-theme="dark"] .say.on { background: #1d343d; }
+  .theme-btn { font: inherit; font-size: 18px; border: 2px solid rgba(255,255,255,.45); background: transparent; color: #fff; border-radius: 12px; min-height: 44px; min-width: 46px; cursor: pointer; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: Lexend, "Atkinson Hyperlegible", Verdana, sans-serif; }
   a { color: var(--accent); }
@@ -107,6 +123,7 @@
         <a href="https://avilaja-schs.github.io/biology/" data-t="bio">Biology</a>
         <a href="https://avilaja-schs.github.io/marine-biology/" data-t="mbio">Marine Biology</a>
         <a class="cta" href="https://cards.avilasci.org/">Study Cards</a>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Dark mode" title="Dark mode">🌙</button>
         <div class="langs" role="group" aria-label="Language">
           <button type="button" data-lang="en" aria-pressed="true">English</button>
           <button type="button" data-lang="es" aria-pressed="false">Español</button>
@@ -199,7 +216,7 @@ var WORDS = {
     mbio: 'Marine Biology', mbioDesc: 'Seawater, how the ocean moves, and the life it holds.', mbioGo: 'Go to Marine Biology →',
     cardsDesc: 'Flashcards, Learn, Match, tests and live class games.', cardsGo: 'Sign in with Google →',
     week: 'This week', weekSub: "Labs we're using in class right now", foot: 'Free science tools by Mr. Avila',
-    privacy: 'Privacy', teacher: 'Teacher sign in', say: 'Read aloud',
+    privacy: 'Privacy', teacher: 'Teacher sign in', say: 'Read aloud', dark: 'Dark mode', light: 'Light mode',
     days: 'days', hours: 'hours', mins: 'minutes', gp: 'Grading Period', endsIn: 'ends in', ends: 'Ends',
     find: 'Find a lab', ph: 'Type a word, like cells or kelp', clear: 'Clear', none: 'No labs match. Try another word.' },
   es: { kicker: 'Ciencias del Sr. Avila · Silver Creek High', h1: '¡Bienvenidos! Elige tu clase para empezar.',
@@ -208,7 +225,7 @@ var WORDS = {
     mbio: 'Biología Marina', mbioDesc: 'El agua de mar, cómo se mueve el océano y la vida que contiene.', mbioGo: 'Ir a Biología Marina →',
     cardsDesc: 'Tarjetas, Aprender, Emparejar, pruebas y juegos en vivo con la clase.', cardsGo: 'Entrar con Google →',
     week: 'Esta semana', weekSub: 'Los laboratorios que usamos en clase ahora', foot: 'Herramientas de ciencias gratis del Sr. Avila',
-    privacy: 'Privacidad', teacher: 'Entrada para el maestro', say: 'Leer en voz alta',
+    privacy: 'Privacidad', teacher: 'Entrada para el maestro', say: 'Leer en voz alta', dark: 'Modo oscuro', light: 'Modo claro',
     days: 'días', hours: 'horas', mins: 'minutos', gp: 'Periodo de calificaciones', endsIn: 'termina en', ends: 'Termina el',
     find: 'Busca un laboratorio', ph: 'Escribe una palabra, como células o kelp', clear: 'Borrar', none: 'Ningún laboratorio coincide. Prueba otra palabra.' },
   vi: { kicker: 'Khoa học của thầy Avila · Silver Creek High', h1: 'Chào mừng! Hãy chọn lớp của em để bắt đầu.',
@@ -217,7 +234,7 @@ var WORDS = {
     mbio: 'Sinh học biển', mbioDesc: 'Nước biển, cách đại dương chuyển động và sự sống trong đó.', mbioGo: 'Vào Sinh học biển →',
     cardsDesc: 'Thẻ học, Học, Ghép cặp, bài kiểm tra và trò chơi trực tiếp cả lớp.', cardsGo: 'Đăng nhập bằng Google →',
     week: 'Tuần này', weekSub: 'Các bài thực hành lớp mình đang dùng', foot: 'Công cụ khoa học miễn phí của thầy Avila',
-    privacy: 'Quyền riêng tư', teacher: 'Giáo viên đăng nhập', say: 'Đọc to',
+    privacy: 'Quyền riêng tư', teacher: 'Giáo viên đăng nhập', say: 'Đọc to', dark: 'Chế độ tối', light: 'Chế độ sáng',
     days: 'ngày', hours: 'giờ', mins: 'phút', gp: 'Kỳ chấm điểm', endsIn: 'kết thúc sau', ends: 'Kết thúc',
     find: 'Tìm bài thực hành', ph: 'Gõ một từ, ví dụ tế bào hoặc kelp', clear: 'Xóa', none: 'Không có bài nào khớp. Hãy thử từ khác.' }
 };
@@ -241,6 +258,7 @@ function setLang(l) {
   });
   document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === l)); });
   document.getElementById('q').placeholder = w.ph;
+  paintTheme();
   showGP(); search();
   var say = document.getElementById('say');
   say.setAttribute('aria-label', w.say); say.title = w.say;
@@ -320,6 +338,20 @@ function search() {
 }
 document.getElementById('q').addEventListener('input', search);
 document.getElementById('qClear').addEventListener('click', function () { var q = document.getElementById('q'); q.value = ''; search(); q.focus(); });
+
+// ---- light / dark (starts like the device, then remembers; shared with the teacher page) ----
+function paintTheme() {
+  var b = document.getElementById('themeBtn'), dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  b.textContent = dark ? '☀️' : '🌙';
+  b.setAttribute('aria-label', WORDS[lang][dark ? 'light' : 'dark']); b.title = b.getAttribute('aria-label');
+  b.setAttribute('aria-pressed', String(dark));
+}
+document.getElementById('themeBtn').addEventListener('click', function () {
+  var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('avs-theme', t); } catch (e) {}
+  paintTheme();
+});
 
 setLang(lang);
 </script>

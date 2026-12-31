@@ -862,7 +862,7 @@ export async function adminReportDone(ctx, id) {
 }
 
 // Teacher page, short links and grading-period countdown live in site.js
-export { myTools, saveMyTools, linkList, linkMake, linkUpdate, linkDelete, gpGet, gpSave } from './site.js';
+export { myTools, saveMyTools, linkList, linkMake, linkUpdate, linkDelete, gpGet, gpSave, saveLook, bgList, bgAdd, bgGet, bgDelete } from './site.js';
 
 export { UserError };
 export * from './live.js';

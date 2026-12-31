@@ -139,9 +139,31 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await g1.locator('[data-x=add]').click();
   await t.fill('#shName', 'Kelp news'); await t.fill('#shUrl', 'kelpwatch.org'); await t.click('#shDone');
   await t.click('#addGroup');
-  await t.locator('#groups .group').last().locator('.g-title').fill('Labs to grade');
-  await t.locator('#groups .group').last().locator('[data-x=add]').click();
+  await t.keyboard.type('Labs to grade');   // the new group's name box is selected
+  await t.locator('#groups .group:has(.g-title:focus) [data-x=add]').click();
   await t.fill('#shName', 'Microscope'); await t.fill('#shUrl', 'https://avilaja-schs.github.io/microscope/'); await t.click('#shDone');
+  // layout: 2 columns, and "Full width" for Sites 3
+  await t.click('#colChips [data-cols="2"]');
+  ok(await t.locator('#groups .band.cols').first().locator('.col').count() === 2, 'columns: 2');
+  const s3 = t.locator('#groups .group', { has: t.locator('.g-title[value="Sites 3"]') });
+  await s3.locator('[data-x=style]').click();
+  await s3.locator('[data-x=full]').check();
+  ok(await t.locator('#groups .band.full .g-title[value="Sites 3"]').count() === 1, 'Sites 3 is full width');
+  const s3b = t.locator('#groups .group', { has: t.locator('.g-title[value="Sites 3"]') });
+  await s3b.locator('[data-x=per][data-v="4"]').click();
+  ok(await s3b.locator('.lgrid').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 4, 'Sites 3: 4 buttons per row');
+  // drag a whole group (⠿) into the other column
+  const sitesTwo = t.locator('#groups .group', { has: t.locator('.g-title[value="Sites 2"]') });
+  const fromCol = await sitesTwo.evaluate((e) => e.parentElement.dataset.col);
+  const target = t.locator('#groups .band.cols').last().locator('.col[data-col="' + (fromCol === '0' ? 1 : 0) + '"] > .group').first();
+  const hb = await sitesTwo.locator('.g-handle').boundingBox();
+  await target.scrollIntoViewIfNeeded();
+  const hb2 = await sitesTwo.locator('.g-handle').boundingBox(), tb2 = await target.boundingBox();
+  await t.mouse.move(hb2.x + 10, hb2.y + 10); await t.mouse.down();
+  for (let i = 1; i <= 15; i++) { await t.mouse.move(hb2.x + 10 + (tb2.x + 40 - hb2.x - 10) * i / 15, hb2.y + 10 + (tb2.y + 20 - hb2.y - 10) * i / 15); await t.waitForTimeout(25); }
+  await t.waitForTimeout(100); await t.mouse.up(); await t.waitForTimeout(300);
+  const toCol = await t.locator('#groups .group', { has: t.locator('.g-title[value="Sites 2"]') }).evaluate((e) => e.parentElement.dataset.col);
+  ok(toCol !== fromCol, 'drag a group to the other column (' + fromCol + ' → ' + toCol + ')');
   // bad link is refused
   await g1.locator('.lk').nth(0).click(); await t.fill('#shUrl', 'ftp://bad'); await t.click('#shDone');
   await t.click('#saveBtn'); await t.waitForFunction(() => /https/.test(document.getElementById('editMsg').textContent));
@@ -154,6 +176,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok((await v1.locator('a').first().innerText()) === 'Flippity Groups (old)', 'saved after reload: moved + renamed');
   const lk2 = await v1.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e.querySelector('a')).backgroundColor, getComputedStyle(e).fontFamily]);
   ok(lk2[0] === 'rgb(16, 48, 59)' && lk2[1] === 'rgb(29, 78, 216)' && /Comic Neue/.test(lk2[2]), 'saved after reload: colors + font');
+  ok(await t.locator('.band.full .group h3', { hasText: 'Sites 3' }).count() === 1 && await t.locator('.band.cols').first().locator('.col').count() === 2, 'saved after reload: 2 columns + full-width group');
+  ok(await t.locator('.col .group h3', { hasText: 'Sites 2' }).evaluate((e) => e.closest('.col').dataset.col) === toCol, 'saved after reload: group stays in its new column');
   ok(await t.locator('.group h3', { hasText: 'Labs to grade' }).count() === 1 && await t.locator('a.lk', { hasText: 'Kelp news' }).getAttribute('href') === 'https://kelpwatch.org', 'saved: new group + new button (https:// added)');
   // Cancel throws away changes (2 taps)
   await t.click('#editBtn'); await t.waitForSelector('#groups .group.edit');
@@ -188,7 +212,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok((await hp.locator('#gp').getAttribute('class')).includes('hidden'), 'countdown can be hidden from the home page');
   await t.click('#gpEditBtn'); await t.check('#gpShow'); await t.click('#gpSave'); await t.waitForSelector('#gpEditor.hidden', { state: 'attached' });
 
-  // short links
+  // short links: big button on the teacher page opens their own page
+  ok(await t.locator('.short a.big-link').getAttribute('href') === '/teacher/links', 'teacher page: Short links button');
+  await t.goto(BASE + '/teacher/links?site=home');
+  await t.waitForSelector('#home:not(.hidden)');
+  ok(await t.locator('h1', { hasText: 'Short links' }).count() === 1, 'short links page opens (already signed in)');
   await t.fill('#slUrl', 'https://avilaja-schs.github.io/seaweed-id/');
   await t.click('#slMake');
   await t.waitForSelector('#big:not(.hidden)');
@@ -247,7 +275,67 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   require('child_process').execSync("npx wrangler d1 execute DB --local --command \"UPDATE shortlinks SET expires = '2000-01-01T00:00:00.000Z' WHERE word = 'oldlink'\"", { stdio: 'ignore' });
   const old = await pg2.request.get(BASE + '/oldlink?site=home', { maxRedirects: 0 });
   ok(old.status() === 404, 'a link older than 24 hours no longer works');
+  await t.screenshot({ path: '/tmp/claude-0/s/399281964540/scratchpad/links-page.png', fullPage: true });
+  // permanent links straight from the teacher page button
+  await t.goto(BASE + '/teacher/links?site=home#permanent'); await t.waitForSelector('#permPanel:not(.hidden)');
+  ok(true, '📌 Permanent links button opens the permanent list');
+  const other = await mk(); await other.goto(BASE + '/teacher/links?site=home'); await other.waitForSelector('#devForm:not(.hidden)');
+  await other.fill('#devForm input', 'kid2@example.org'); await other.click('#devForm button'); await other.waitForSelector('#signinMsg:has-text("only for Mr. Avila")');
+  ok(true, 'short links page: other accounts refused');
+
+  // ---- page look ----
+  await t.goto(BASE + '/teacher?site=home'); await t.waitForSelector('#home:not(.hidden)');
+  await t.click('#lookBtn'); await t.waitForSelector('#lookPanel:not(.hidden)');
+  await t.click('#lookBody [data-l=tab][data-v=gradient]'); await t.click('#lookBody [data-l=grad][data-v=kelp]');
+  ok(/linear-gradient/.test(await t.evaluate(() => document.body.style.backgroundImage)), 'background: gradient shows right away');
+  await t.click('#lookBody [data-x="sec-links"][data-c="#10303b"]');
+  ok(await t.locator('#linksPanel').evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(16, 48, 59)', 'section color: My links panel');
+  await t.click('#lookBody [data-x="header"][data-c="#fde68a"]');
+  ok(await t.locator('#topBar .brand').evaluate((e) => getComputedStyle(e).color) === 'rgb(16, 48, 59)', 'light top bar color → dark words');
+  await t.locator('#lookBody [data-l=show][data-v=gp]').uncheck();
+  ok(await t.locator('.sec[data-sec=gp]').isHidden(), 'hide the countdown');
+  await t.click('#lookBody [data-l=up][data-v=links]');
+  ok(await t.evaluate(() => [...document.querySelectorAll('#sections > .sec')].map((e) => e.dataset.sec).join(',')) === 'gp,links,short', 'move My links above Short links');
+  await t.click('#lookBody [data-l=shape][data-v=pill]'); await t.locator('#lookBody [data-l=shadow]').check();
+  ok(await t.evaluate(() => getComputedStyle(document.querySelector('.lk')).borderRadius) === '999px', 'pill buttons');
+  // upload a picture
+  await t.click('#lookBody [data-l=tab][data-v=image]');
+  await t.waitForFunction(() => !/Loading your pictures/.test(document.getElementById('lookBody').textContent));
+  await t.setInputFiles('#bgFile', 'public/icons/icon-512.png');
+  await t.waitForSelector('#lookBody [data-l=pic]');
+  ok(/url\("data:image\/jpeg/.test(await t.evaluate(() => document.body.style.backgroundImage)), 'uploaded picture becomes the background');
+  await t.click('#lookSave'); await t.waitForSelector('#lookPanel.hidden', { state: 'attached' });
+  await t.reload(); await t.waitForSelector('#home:not(.hidden)');
+  await t.waitForFunction(() => /url\("data:image/.test(document.body.style.backgroundImage));
+  ok(await t.locator('.sec[data-sec=gp]').isHidden() && await t.locator('#linksPanel').evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(16, 48, 59)', 'page look saved after reload (picture, hidden countdown, colors)');
   await t.screenshot({ path: '/tmp/claude-0/s/399281964540/scratchpad/teacher.png', fullPage: true });
+  // delete the picture, back to the original look
+  await t.click('#lookBtn'); await t.click('#lookBody [data-l=tab][data-v=image]');
+  await t.waitForSelector('#lookBody [data-l=picdel]');
+  await t.click('#lookBody [data-l=picdel]'); await t.click('#lookBody [data-l=picdel]');
+  await t.waitForFunction(() => !document.querySelector('#lookBody [data-l=pic]'));
+  ok(true, 'delete a picture (2 taps)');
+  await t.click('#lookReset'); await t.click('#lookReset'); await t.click('#lookSave'); await t.waitForSelector('#lookPanel.hidden', { state: 'attached' });
+  ok(await t.locator('.sec[data-sec=gp]').isVisible() && !(await t.evaluate(() => document.body.style.backgroundImage)), 'back to the original look');
+  // dark mode: home page button, remembered on the teacher page
+  const dk = await mk();
+  await dk.goto(BASE + '/?site=home'); await dk.click('#themeBtn');
+  ok(await dk.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'home page: dark mode button');
+  ok(await dk.locator('.door').first().evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(21, 38, 45)', 'home page dark colors');
+  await dk.screenshot({ path: '/tmp/claude-0/s/399281964540/scratchpad/home-dark.png', fullPage: true });
+  await dk.goto(BASE + '/teacher?site=home');
+  ok(await dk.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'teacher page remembers dark mode');
+  await dk.click('#themeBtn');
+  ok(await dk.evaluate(() => document.documentElement.dataset.theme) === 'light', 'teacher page: light mode button');
+  const dctx = await browser.newContext({ colorScheme: 'dark' }); const dp = await dctx.newPage();
+  await dp.goto(BASE + '/?site=home');
+  ok(await dp.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'starts dark when the device is set to dark');
+  await dp.goto(BASE + '/'); await dp.waitForSelector('.welcome-grid');
+  ok(await dp.locator('[data-act=theme]').count() === 1 && await dp.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'Study Cards: dark like the device + 🌙 button on the sign-in page');
+  await dctx.close();
+  await t.evaluate(() => { localStorage.setItem('avs-theme', 'dark'); }); await t.reload(); await t.waitForSelector('#home:not(.hidden)');
+  await t.screenshot({ path: '/tmp/claude-0/s/399281964540/scratchpad/teacher-dark.png', fullPage: true });
+  await t.evaluate(() => { localStorage.setItem('avs-theme', 'light'); }); await t.reload(); await t.waitForSelector('#home:not(.hidden)');
   const tp = await mk(390, 844);
   await tp.goto(BASE + '/teacher?site=home');
   await tp.waitForSelector('#devForm:not(.hidden)');

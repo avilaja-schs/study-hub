@@ -28,7 +28,8 @@ export async function myTools(ctx) {
     v = { groups: [{ title: top.title, links }].concat(TEACHER_LINKS.groups.slice(1)) };
   }
   if (!v || !Array.isArray(v.groups)) v = TEACHER_LINKS;
-  return { name: ctx.user.name, email: ctx.user.email, groups: v.groups };
+  const look = (await getSite(ctx.db, 'teacherLook')) || {};
+  return { name: ctx.user.name, email: ctx.user.email, groups: v.groups, look, laidOut: !!v.laidOut };
 }
 // Look of a group (all optional): color = group background, btn = button color,
 // font = one of LINK_FONTS, size = s / m / l / xl. A single button can have its own color.
@@ -44,6 +45,8 @@ export async function saveMyTools(ctx, groups) {
     color: hex(g && g.color), btn: hex(g && g.btn),
     font: LINK_FONTS.indexOf(g && g.font) >= 0 ? g.font : '',
     size: ['s', 'm', 'l', 'xl'].indexOf(g && g.size) >= 0 ? g.size : '',
+    // board layout: col = which column (0-3), full = across the whole page, per = buttons per row (0 = as many as fit)
+    col: Math.max(0, Math.min(3, parseInt(g && g.col, 10) || 0)), full: !!(g && g.full), per: Math.max(0, Math.min(4, parseInt(g && g.per, 10) || 0)),
     links: (Array.isArray(g && g.links) ? g.links : []).map((x) => ({ name: clip(x && x.name, 80), url: clip(x && x.url, 2000), color: hex(x && x.color) }))
       .filter((x) => x.name || x.url)
   })).filter((g) => g.title || g.links.length);
@@ -55,8 +58,69 @@ export async function saveMyTools(ctx, groups) {
     }
   }
   if (count > 400) fail('Too many links (400 at most).');
-  await putSite(ctx.db, 'teacherTools', { groups: clean });
+  await putSite(ctx.db, 'teacherTools', { groups: clean, laidOut: true });
   return myTools(ctx);
+}
+
+/* ================================================================
+ * PAGE LOOK of the teacher page (site k = 'teacherLook') and background pictures
+ * look: { theme colors…, bg: {kind: none|color|gradient|image|photo, v}, header, sec: {gp, short, links}, order: [...],
+ *         hidden: {gp, short, links}, shape: rounded|square|pill, borders, shadow, columns: 2|3|4 }
+ * pictures: site k = 'bg:<id>' (picture, ≤ 1.4 MB as text) and 'bgt:<id>' (small preview)
+ * ================================================================ */
+const SECTIONS = ['gp', 'short', 'links'];
+const GRADIENTS = ['ocean', 'kelp', 'sunset', 'tidepool', 'sand', 'night', 'mint', 'coral'];
+export async function saveLook(ctx, look) {
+  mustAdmin(ctx);
+  look = look || {};
+  const bg = look.bg || {};
+  const kind = ['none', 'color', 'gradient', 'image', 'photo'].indexOf(bg.kind) >= 0 ? bg.kind : 'none';
+  let v = '';
+  if (kind === 'color') v = hex(bg.v);
+  if (kind === 'gradient') v = GRADIENTS.indexOf(bg.v) >= 0 ? bg.v : 'ocean';
+  if (kind === 'image') { v = /^[a-z0-9]{6,20}$/.test(bg.v || '') ? bg.v : ''; if (v && !(await one(ctx.db, 'SELECT 1 FROM site WHERE k = ?', 'bg:' + v))) v = ''; }
+  if (kind === 'photo') v = clip(bg.v, 40).replace(/[^a-z0-9-]/g, '');
+  const sec = {}, hidden = {};
+  SECTIONS.forEach((k) => { sec[k] = hex(look.sec && look.sec[k]); hidden[k] = !!(look.hidden && look.hidden[k]); });
+  const order = (Array.isArray(look.order) ? look.order : []).filter((k, i, a) => SECTIONS.indexOf(k) >= 0 && a.indexOf(k) === i);
+  SECTIONS.forEach((k) => { if (order.indexOf(k) < 0) order.push(k); });
+  const clean = {
+    bg: { kind: v || kind === 'none' ? kind : 'none', v }, header: hex(look.header), sec, hidden, order,
+    shape: ['rounded', 'square', 'pill'].indexOf(look.shape) >= 0 ? look.shape : 'rounded',
+    borders: look.borders !== false, shadow: !!look.shadow,
+    columns: [2, 3, 4].indexOf(+look.columns) >= 0 ? +look.columns : 3
+  };
+  await putSite(ctx.db, 'teacherLook', clean);
+  return clean;
+}
+export async function bgList(ctx) {
+  mustAdmin(ctx);
+  const rows = await all(ctx.db, "SELECT k, v FROM site WHERE k LIKE 'bgt:%'");
+  return rows.map((r) => ({ id: r.k.slice(4), thumb: parse(r.v, {}).t || '' }));
+}
+export async function bgAdd(ctx, data, thumb) {
+  mustAdmin(ctx);
+  data = String(data || ''); thumb = String(thumb || '');
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(thumb)) fail('That picture could not be read. Try a JPG or PNG.');
+  if (data.length > 1400000) fail('That picture is too big. Try a smaller one.');
+  if (thumb.length > 80000) fail('Preview too big.');
+  const count = await one(ctx.db, "SELECT COUNT(*) AS n FROM site WHERE k LIKE 'bgt:%'");
+  if (count && count.n >= 12) fail('You can keep 12 pictures. Delete one first.');
+  const id = Math.random().toString(36).slice(2, 12);
+  await putSite(ctx.db, 'bg:' + id, { d: data });
+  await putSite(ctx.db, 'bgt:' + id, { t: thumb });
+  return { id, thumb };
+}
+export async function bgGet(ctx, id) {
+  mustAdmin(ctx);
+  const v = await getSite(ctx.db, 'bg:' + String(id));
+  if (!v) fail('That picture is gone.');
+  return v.d;
+}
+export async function bgDelete(ctx, id) {
+  mustAdmin(ctx);
+  await run(ctx.db, 'DELETE FROM site WHERE k IN (?, ?)', 'bg:' + String(id), 'bgt:' + String(id));
+  return bgList(ctx);
 }
 
 /* ================================================================
@@ -86,7 +150,7 @@ export async function linkList(ctx) {
   await sweep(ctx.db);
   const rows = await all(ctx.db, 'SELECT word, url, tag, created, expires, hits FROM shortlinks ORDER BY created DESC');
   const tags = (await getSite(ctx.db, 'linkTags')) || ['Bio', 'Marine Bio'];
-  return { links: rows, tags, now: nowISO() };
+  return { links: rows, tags, now: nowISO(), email: ctx.user.email };
 }
 export async function linkMake(ctx, url, word, tag, forever) {
   mustAdmin(ctx);
